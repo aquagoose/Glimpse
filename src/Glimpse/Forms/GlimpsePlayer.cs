@@ -86,6 +86,10 @@ public class GlimpsePlayer : Window
 
     private Timer _playCountTimer;
     private bool _hasIncrementedPlayCount;
+
+    private TextScrollState _titleScroll;
+    private TextScrollState _artistScroll;
+    private TextScrollState _albumScroll;
     
     public GlimpsePlayer()
     {
@@ -383,7 +387,25 @@ public class GlimpsePlayer : Window
 
             ImGui.BeginChild("MainView");
             {
-                ImGui.BeginChild("TrackInfo", ImGuiChildFlags.AutoResizeX | ImGuiChildFlags.AutoResizeY);
+                float miniplayerScale = _miniplayer ? 0.75f : 1.0f;
+                
+                Vector2 iconSize = new Vector2(32) * Scale * miniplayerScale;
+                // miniplayer moves the heart next to the shuffle/repeat icons, and removes the stop button,
+                // so reduce the icon count by 2.
+                int numIcons = _miniplayer ? 3 : 5;
+                float spacing = ImGui.GetStyle().ItemSpacing.X * miniplayerScale;
+                float padding = ImGui.GetStyle().FramePadding.X * miniplayerScale;
+                float totalButtonsWidth = (iconSize.X + spacing + padding) * numIcons;
+
+                Vector2 trackInfoSize;
+
+                if (_miniplayer)
+                    trackInfoSize = new Vector2(ImGui.GetWindowSize().X - ImGui.GetCursorScreenPos().X - 10, 0);
+                else
+                    trackInfoSize = new Vector2((ImGui.GetWindowSize().X - ImGui.GetCursorScreenPos().X) / 2 - totalButtonsWidth / 2, 0);
+                trackInfoSize.X = float.Max(trackInfoSize.X, 10);
+                
+                ImGui.BeginChild("TrackInfo", trackInfoSize, ImGuiChildFlags.AutoResizeX | ImGuiChildFlags.AutoResizeY);
                 {
                     if (player.TrackState == TrackState.Stopped)
                     {
@@ -393,16 +415,20 @@ public class GlimpsePlayer : Window
                     }
                     else
                     {
+                        string trackText = player.CurrentTrack?.Title ?? locale.GetString("UnknownTrack");
+                        string artistText = player.CurrentTrack?.Artist ?? locale.GetString("UnknownArtist");
+                        string albumText = player.CurrentTrack?.Album ?? locale.GetString("UnknownAlbum");
+                        
                         // TODO: Scroll to the selected track & album/artist
-                        if (ImGui.TextButton(player.CurrentTrack?.Title ?? locale.GetString("UnknownTrack")) &&
-                            player.CurrentTrack?.Album != null)
+                        SetupOffset(trackText, ref _titleScroll, trackInfoSize.X, dt);
+                        if (ImGui.TextButton(trackText) && player.CurrentTrack?.Album != null)
                         {
                             switchToQueueView = true;
                         }
                         ImGui.SetItemTooltipUnformatted(locale.GetString("Tooltip.GoToQueue"));
-
-                        if (ImGui.TextButton(player.CurrentTrack?.Artist ?? locale.GetString("UnknownArtist")) &&
-                            player.CurrentTrack?.Artist != null)
+                        
+                        SetupOffset(artistText, ref _artistScroll, trackInfoSize.X, dt);
+                        if (ImGui.TextButton(artistText) && player.CurrentTrack?.Artist != null)
                         {
                             switchToTrackList = true;
                             switchView = AlbumView.Artists;
@@ -411,8 +437,8 @@ public class GlimpsePlayer : Window
                         }
                         ImGui.SetItemTooltipUnformatted(locale.GetString("Tooltip.GoToArtist"));
 
-                        if (ImGui.TextButton(player.CurrentTrack?.Album ?? locale.GetString("UnknownAlbum")) &&
-                            player.CurrentTrack?.Album != null)
+                        SetupOffset(albumText, ref _albumScroll, trackInfoSize.X, dt);
+                        if (ImGui.TextButton(albumText) && player.CurrentTrack?.Album != null)
                         {
                             switchToTrackList = true;
                             switchView = AlbumView.Albums;
@@ -426,29 +452,8 @@ public class GlimpsePlayer : Window
                 }
 
                 ImGui.SameLine();
-
-                float miniplayerScale = _miniplayer ? 0.75f : 1.0f;
-                
-                Vector2 iconSize = new Vector2(32) * Scale * miniplayerScale;
-                // there are 5 icons but 4 makes it centered. no i don't know why!
-                // miniplayer moves the heart next to the shuffle/repeat icons, so we reduce the icon count by 1.
-                int numIcons = _miniplayer ? 3 : 4;
-                float spacing = ImGui.GetStyle().ItemSpacing.X * miniplayerScale;
-                float padding = ImGui.GetStyle().FramePadding.X * miniplayerScale;
-                float totalButtonsWidth = (iconSize.X + spacing + padding) * numIcons;
-
-                Vector2 centerPos;
-                if (_miniplayer)
-                {
-                    centerPos = new Vector2(winSize.X - totalButtonsWidth - 15, ImGui.GetCursorScreenPos().Y + (int) (40 * Scale));
-                }
-                else
-                {
-                    centerPos = new Vector2(winSize.X / 2 - totalButtonsWidth / 2, ImGui.GetCursorScreenPos().Y + (int) (10 * Scale));
-                }
-
-                ImGui.SetCursorScreenPos(centerPos);
-
+                    
+                ImGui.SetCursorPosY(_miniplayer ? (int) (40 * Scale) : (int) (10 * Scale));
                 ImGui.BeginChild("TransportControls", ImGuiChildFlags.AutoResizeX | ImGuiChildFlags.AutoResizeY);
                 {
                     //Vector2 centerPos = new Vector2(Size.Width / 2, ImGui.GetCursorScreenPos().Y);
@@ -1511,6 +1516,11 @@ public class GlimpsePlayer : Window
             _shouldDeleteArt = true;
         else
             _newAlbumArt = art.Data;
+
+        // give a slight warmup period before scrolling the text.
+        _titleScroll = TextScrollState.DefaultUnscrolled;
+        _artistScroll = TextScrollState.DefaultUnscrolled;
+        _albumScroll = TextScrollState.DefaultUnscrolled;
     }
     
     private void PlayerOnStateChanged(TrackState state)
@@ -1933,6 +1943,43 @@ public class GlimpsePlayer : Window
         stream.Dispose();
     }
 
+    private static void SetupOffset(string text, ref TextScrollState scroll, float maxWidth, float dt)
+    {
+        Vector2 textSize = ImGui.CalcTextSize(text);
+        if (textSize.X <= maxWidth)
+        {
+            scroll = new TextScrollState();
+            return;
+        }
+
+        if (scroll.Timer > 0)
+            scroll.Timer -= dt;
+        else
+        {
+            const float scrollSpeed = 20;
+            
+            if (scroll.Reverse)
+                scroll.Offset -= scrollSpeed * dt;
+            else
+                scroll.Offset += scrollSpeed * dt;
+        }
+        
+        if (textSize.X - scroll.Offset < maxWidth)
+        {
+            scroll.Offset = textSize.X - maxWidth;
+            scroll.Reverse = true;
+            scroll.Timer = TextScrollState.WaitTimer;
+        }
+        else if (scroll.Offset < 0)
+        {
+            scroll.Offset = 0;
+            scroll.Reverse = false;
+            scroll.Timer = TextScrollState.ScrollTimer;
+        }
+
+        ImGui.SetCursorPosX(ImGui.GetCursorPosX() - scroll.Offset);
+    }
+
     private enum AlbumView
     {
         Albums,
@@ -1971,5 +2018,31 @@ public class GlimpsePlayer : Window
             Tooltip = tooltip;
             OnClick = onClick;
         }
+    }
+
+    private struct TextScrollState
+    {
+        /// <summary>
+        /// The amount of time (seconds) that should pass before scrolling begins.
+        /// </summary>
+        public const float ScrollTimer = 5;
+
+        /// <summary>
+        /// The amount of time in seconds that should pass before scrolling returns to the start.
+        /// </summary>
+        public const float WaitTimer = 2;
+        
+        public float Offset;
+        public float Timer;
+        public bool Reverse;
+
+        public TextScrollState(float offset, float timer, bool reverse)
+        {
+            Offset = offset;
+            Timer = timer;
+            Reverse = reverse;
+        }
+
+        public static TextScrollState DefaultUnscrolled => new TextScrollState(0, ScrollTimer, false);
     }
 }
