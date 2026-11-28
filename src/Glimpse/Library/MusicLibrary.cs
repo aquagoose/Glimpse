@@ -345,6 +345,9 @@ public class MusicLibrary : IMusicLibrary
             // ignore gaps in the file
             if (string.IsNullOrWhiteSpace(trimmedFile))
                 continue;
+            
+            if (trimmedFile.StartsWith('#'))
+                continue;
 
             trackPaths.Add(trimmedFile);
         }
