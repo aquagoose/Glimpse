@@ -821,6 +821,9 @@ public class Glimpse : IGlimpse, IDisposable
                     string trimmedPath = path.Trim();
                     if (string.IsNullOrWhiteSpace(trimmedPath))
                         continue;
+                    
+                    if (trimmedPath.StartsWith('#'))
+                        continue;
 
                     playFiles.Add(path);
                 }
