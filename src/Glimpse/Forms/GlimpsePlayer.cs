@@ -412,7 +412,7 @@ public class GlimpsePlayer : Window
                 Vector2 trackInfoSize;
 
                 if (_miniplayer)
-                    trackInfoSize = new Vector2(ImGui.GetWindowSize().X - ImGui.GetCursorScreenPos().X - 10, 0);
+                    trackInfoSize = new Vector2(ImGui.GetWindowSize().X - ImGui.GetCursorScreenPos().X - (int) (10 * Scale), 0);
                 else
                     trackInfoSize = new Vector2((ImGui.GetWindowSize().X - ImGui.GetCursorScreenPos().X) / 2 - totalButtonsWidth / 2, 0);
                 trackInfoSize.X = float.Max(trackInfoSize.X, 10);
