@@ -85,6 +85,8 @@
         "Popup.Settings.Name": "Impostazioni",
         "Popup.Settings.Tab.General": "Generale",
         "Popup.Settings.Tab.General.Language":  "Lingua",
+        "Popup.Settings.Tab.General.SavePlayerStateOnExit": null,
+        "Popup.Settings.Tab.General.SavePlayerStateOnExit.Tooltip": null,
         "Popup.Settings.Tab.General.EnableDeleteFile": "Attiva la voce \"Elimina file\" nel menu contestuale",
         "Popup.Settings.Tab.General.EnableDeleteFile.Tooltip": "Attiva la voce \"Elimina file\" nel menu contestuale, che permette di eliminare definitivamente i file dal computer.",
         "Popup.Settings.Tab.General.CheckForUpdates": "Controlla aggiornamenti all'avvio",

@@ -85,6 +85,8 @@
         "Popup.Settings.Name": "Einstellungen",
         "Popup.Settings.Tab.General": "Allgemein",
         "Popup.Settings.Tab.General.Language":  "Sprache",
+        "Popup.Settings.Tab.General.SavePlayerStateOnExit": null,
+        "Popup.Settings.Tab.General.SavePlayerStateOnExit.Tooltip": null,
         "Popup.Settings.Tab.General.EnableDeleteFile": "Kontextmenüeintrag \"Datei löschen\" aktivieren",
         "Popup.Settings.Tab.General.EnableDeleteFile.Tooltip": "Aktiviert den \"Datei löschen\" Kontextmenüeintrag, wodurch Dateien dauerhaft von Ihrem Computer gelöscht werden können.",
         "Popup.Settings.Tab.General.CheckForUpdates": "Beim Start nach Updates suchen",

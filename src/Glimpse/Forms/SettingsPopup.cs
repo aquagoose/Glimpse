@@ -79,6 +79,11 @@ public class SettingsPopup : Popup
                             ImGui.EndCombo();
                         }
 
+                        ImGui.Checkbox(currentLocale.GetString("Popup.Settings.Tab.General.SavePlayerStateOnExit"),
+                            ref _currentConfig.Audio.SaveStateOnExit);
+                        ImGui.SetItemTooltipUnformatted(
+                            currentLocale.GetString("Popup.Settings.Tab.General.SavePlayerStateOnExit.Tooltip"));
+                        
                         ImGui.Checkbox(currentLocale.GetString("Popup.Settings.Tab.General.EnableDeleteFile"),
                             ref _currentConfig.General.EnableFileDeletion);
                         ImGui.SetItemTooltipUnformatted(

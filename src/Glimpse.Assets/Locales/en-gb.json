@@ -85,6 +85,8 @@
         "Popup.Settings.Name": "Settings",
         "Popup.Settings.Tab.General": "General",
         "Popup.Settings.Tab.General.Language":  "Language",
+        "Popup.Settings.Tab.General.SavePlayerStateOnExit": "Save playback state on exit",
+        "Popup.Settings.Tab.General.SavePlayerStateOnExit.Tooltip": "Saves the playback state such as the current track, play queue, and shuffle selection,\nwhen Glimpse is closed.",
         "Popup.Settings.Tab.General.EnableDeleteFile": "Enable \"delete file\" context menu item",
         "Popup.Settings.Tab.General.EnableDeleteFile.Tooltip": "Enables the \"delete file\" context menu item, allowing files to be permanently deleted from your computer.",
         "Popup.Settings.Tab.General.CheckForUpdates": "Check for updates on startup",

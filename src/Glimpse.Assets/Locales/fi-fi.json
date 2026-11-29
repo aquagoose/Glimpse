@@ -85,6 +85,8 @@
         "Popup.Settings.Name": "Asetukset",
         "Popup.Settings.Tab.General": "Yleiset",
         "Popup.Settings.Tab.General.Language":  "Kieli",
+        "Popup.Settings.Tab.General.SavePlayerStateOnExit": null,
+        "Popup.Settings.Tab.General.SavePlayerStateOnExit.Tooltip": null,
         "Popup.Settings.Tab.General.EnableDeleteFile": "Salli \"Poista Tiedosto\" kontekstivalikon kohteen",
         "Popup.Settings.Tab.General.EnableDeleteFile.Tooltip": "Näyttää \"Poista Tiedosto\" kontekstivalikon kohteen, sallien tiedostojen pysyvän poistamisen tietokoneelta.",
         "Popup.Settings.Tab.General.CheckForUpdates": "Tarkista päivitykset käynnistyksen yhteydessä",

@@ -577,7 +577,7 @@ public class Glimpse : IGlimpse, IDisposable
 
             case SDL.EventType.Quit:
             {
-                if (Player.QueuedTracks.Count > 0)
+                if (Player.QueuedTracks.Count > 0 && !Config.Audio.SaveStateOnExit)
                 {
                     SDL.RaiseWindow(MainWindow.Handle);
                     if (!MainWindow.IsPopupOpen<MessageBoxPopup>())
