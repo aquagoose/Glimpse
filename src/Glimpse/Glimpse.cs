@@ -539,7 +539,7 @@ public class Glimpse : IGlimpse, IDisposable
         foreach ((string name, Plugin plugin) in Plugins)
         {
             if (!plugin.Instance.IsInitialized)
-                return;
+                continue;
             
             Logger.Log($"Disposing plugin {name}");
             plugin.Instance.Dispose();
