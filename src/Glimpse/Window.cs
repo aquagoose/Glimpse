@@ -109,6 +109,28 @@ public abstract unsafe class Window : IDisposable
             }
         }
     }
+    
+    public Size MinSize
+    {
+        get
+        {
+            int w, h;
+            SDL.GetWindowMinimumSize(_window, &w, &h);
+            return new Size(w, h);
+        }
+        set => SDL.SetWindowMinimumSize(_window, value.Width, value.Height);
+    }
+    
+    public Size MaxSize
+    {
+        get
+        {
+            int w, h;
+            SDL.GetWindowMaximumSize(_window, &w, &h);
+            return new Size(w, h);
+        }
+        set => SDL.SetWindowMaximumSize(_window, value.Width, value.Height);
+    }
 
     public Size FramebufferSize
     {

@@ -378,6 +378,18 @@ public class GlimpsePlayer : Window
                     _restoreSize = new Size(470, 122);
                     
                 _miniplayer = !_miniplayer;
+
+                if (_miniplayer)
+                {
+                    MinSize = new Size(0, 122);
+                    MaxSize = new Size(0, 122);
+                }
+                else
+                {
+                    MinSize = Size.Empty;
+                    MaxSize = Size.Empty;
+                }
+                
                 Size = _restoreSize;
                 _restoreSize = windowSize;
                 RefreshLayout();
