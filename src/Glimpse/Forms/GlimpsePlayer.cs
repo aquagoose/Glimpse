@@ -1708,7 +1708,8 @@ public class GlimpsePlayer : Window
         _repeatButton.Dispose();
         _repeatOneButton.Dispose();
 
-        StateConfig state = new StateConfig();
+        if (!Glimpse.ConfigManager.TryGetConfig(StateConfig.ConfigName, out StateConfig state))
+            state = new StateConfig();
 
         if (Glimpse.Config.Audio.SaveStateOnExit)
         {
@@ -1731,11 +1732,15 @@ public class GlimpsePlayer : Window
                 playerState.CurrentTrackIndex = player.CurrentTrackIndex;
             }
 
+            // always overwrite the player state.
             state.Player = playerState;
         }
         
         if (Glimpse.Config.Appearance.SaveWindowStateOnExit)
         {
+            // reuse the window state if possible.
+            // this is to allow someone to set the window to how they would like, then disable the window state setting
+            // thus causing the window to retain whatever proportions the user would like
             state.Window = new WindowState()
             {
                 Position = Position,
