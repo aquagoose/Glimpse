@@ -112,9 +112,35 @@ public class GlimpsePlayer : Window
     {
         if (Glimpse.ConfigManager.TryGetConfig(StateConfig.ConfigName, out StateConfig state))
         {
-            Position = state.Position;
-            Size = state.Size;
-            Maximized = state.Maximized;
+            if (state.Window is WindowState winState)
+            {
+                Position = winState.Position;
+                Size = winState.Size;
+                Maximized = winState.Maximized;
+            }
+
+            if (state.Player is PlayerState playState)
+            {
+                AudioPlayer player = Glimpse.Player;
+                player.Shuffle = playState.Shuffle;
+                player.Repeat = playState.Repeat;
+
+                // if the play order's length doesn't match, just ignore, rather than crashing or doing other weird things
+                if (playState.PlayQueue.Length > 0 && playState.PlayOrder.Length == playState.PlayQueue.Length)
+                {
+                    foreach (AudioPlayer.QueuedTrack track in playState.PlayQueue)
+                        player.QueuedTracks.Add(track);
+                    foreach (int order in playState.PlayOrder)
+                        player.PlayOrder.Add(order);
+
+                    // bleeghh. i should probably expose the ability to set this.
+                    player.Play(playState.CurrentTrackIndex);
+                    player.Pause();
+                    
+                    if (playState.TrackSeconds > 0)
+                        player.Seek(playState.TrackSeconds);
+                }
+            }
         }
 
         _playButton = Renderer.CreateImage("asset://Icons.PlayButton.png");
@@ -1682,17 +1708,43 @@ public class GlimpsePlayer : Window
         _repeatButton.Dispose();
         _repeatOneButton.Dispose();
 
+        StateConfig state = new StateConfig();
+
+        if (Glimpse.Config.Audio.SaveStateOnExit)
+        {
+            AudioPlayer player = Glimpse.Player;
+
+            PlayerState playerState = new PlayerState();
+            playerState.Shuffle = player.Shuffle;
+            playerState.Repeat = player.Repeat;
+
+            if (player.TrackState == TrackState.Stopped)
+            {
+                playerState.PlayQueue = [];
+                playerState.PlayOrder = [];
+            }
+            else 
+            {
+                playerState.TrackSeconds = player.ElapsedTime.TotalSeconds;
+                playerState.PlayQueue = player.QueuedTracks.ToArray();
+                playerState.PlayOrder = player.PlayOrder.ToArray();
+                playerState.CurrentTrackIndex = player.CurrentTrackIndex;
+            }
+
+            state.Player = playerState;
+        }
+        
         if (Glimpse.Config.Appearance.SaveWindowStateOnExit)
         {
-            StateConfig state = new()
+            state.Window = new WindowState()
             {
                 Position = Position,
                 Size = Size,
-                Maximized = Maximized
+                Maximized = Maximized,
             };
-
-            Glimpse.ConfigManager.WriteConfig(StateConfig.ConfigName, state);
         }
+
+        Glimpse.ConfigManager.WriteConfig(StateConfig.ConfigName, state);
 
         base.Dispose();
     }

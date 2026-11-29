@@ -9,10 +9,13 @@ public struct AudioConfig() : IEquatable<AudioConfig>
     public float Volume = 1.0f;
     
     public double SpeedAdjust = 1.0;
+    
+    public bool SaveStateOnExit = true;
 
     public bool Equals(AudioConfig other)
     {
-        return SampleRate == other.SampleRate && Volume.Equals(other.Volume) && SpeedAdjust.Equals(other.SpeedAdjust);
+        return SampleRate == other.SampleRate && Volume.Equals(other.Volume) && SpeedAdjust.Equals(other.SpeedAdjust) &&
+               SaveStateOnExit == other.SaveStateOnExit;
     }
 
     public override bool Equals(object? obj)
@@ -22,7 +25,7 @@ public struct AudioConfig() : IEquatable<AudioConfig>
 
     public override int GetHashCode()
     {
-        return HashCode.Combine(SampleRate, Volume, SpeedAdjust);
+        return HashCode.Combine(SampleRate, Volume, SpeedAdjust, SaveStateOnExit);
     }
 
     public static bool operator ==(AudioConfig left, AudioConfig right)

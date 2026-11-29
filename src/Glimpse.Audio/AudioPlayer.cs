@@ -2,6 +2,7 @@
 using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
 using System.Runtime.InteropServices;
+using System.Text.Json.Serialization;
 using Glimpse.API;
 using Glimpse.API.Codecs;
 using Glimpse.Audio.Codecs;
@@ -588,6 +589,7 @@ public class AudioPlayer : IAudioPlayer, IDisposable
         public readonly TimeSpan? Offset;
         public readonly TrackInfo? Info;
 
+        [JsonConstructor]
         public QueuedTrack(string path, int? id = null, TimeSpan? offset = null, TrackInfo? info = null)
         {
             Path = path;
