@@ -168,6 +168,8 @@ public abstract unsafe class Window : IDisposable
         }
     }
 
+    public bool IsFocused => (SDL.GetWindowFlags(_window) & SDL.WindowFlags.InputFocus) != 0;
+
     public float Scale => _scale;
 
     public float PixelDensity => _pixelDensity;

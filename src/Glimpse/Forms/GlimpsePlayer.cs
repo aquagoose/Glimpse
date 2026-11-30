@@ -2012,8 +2012,14 @@ public class GlimpsePlayer : Window
         stream.Dispose();
     }
 
-    private static void SetupOffset(string text, ref TextScrollState scroll, float maxWidth, float dt)
+    private void SetupOffset(string text, ref TextScrollState scroll, float maxWidth, float dt)
     {
+        if (!IsFocused)
+        {
+            scroll = new TextScrollState();
+            return;
+        }
+        
         Vector2 textSize = ImGui.CalcTextSize(text);
         if (textSize.X <= maxWidth)
         {
