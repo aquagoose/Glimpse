@@ -47,6 +47,19 @@ Function un.onInit
     notRunning:
 FunctionEnd
 
+!macro RegisterExt EXT NAME
+    WriteRegStr HKCR "GlimpsePlayer.Media${EXT}" "" "${NAME} Audio (Glimpse)"
+    WriteRegStr HKCR "GlimpsePlayer.Media${EXT}\DefaultIcon" "" '"$INSTDIR\Glimpse.exe",0'
+    WriteRegStr HKCR "GlimpsePlayer.Media${EXT}\shell" "" "Open"
+    WriteRegStr HKCR "GlimpsePlayer.Media${EXT}\shell\Open\" "" "Play"
+    WriteRegStr HKCR "GlimpsePlayer.Media${EXT}\shell\Open\command" "" '"$INSTDIR\Glimpse.exe" "%1"'
+    WriteRegStr HKLM "SOFTWARE\Clients\Media\Glimpse\Capabilities\FileAssociations" "${EXT}" "GlimpsePlayer.Media${EXT}"
+!macroend
+
+!macro UnregisterExt EXT
+    DeleteRegKey HKCR "GlimpsePlayer.Media${EXT}"
+!macroend
+
 Section "Install Glimpse"
 
     SectionIn RO
@@ -95,13 +108,11 @@ Section "Make File Associations"
     WriteRegStr HKLM "SOFTWARE\Clients\Media\Glimpse\Capabilities" "ApplicationDescription" "Glimpse music player"
     WriteRegStr HKLM "SOFTWARE\RegisteredApplications" "Glimpse" "SOFTWARE\Clients\Media\Glimpse\Capabilities"
 
-    ; temporarily register flac
-    WriteRegStr HKCR "Glimpse.Media.flac" "" "FLAC Audio File (Glimpse)"
-    WriteRegStr HKCR "Glimpse.Media.flac\DefaultIcon" "" '"$INSTDIR\Glimpse.exe",0'
-    WriteRegStr HKCR "Glimpse.Media.flac\shell" "" "Open"
-    WriteRegStr HKCR "Glimpse.Media.flac\shell\Open\" "" "Play"
-    WriteRegStr HKCR "Glimpse.Media.flac\shell\Open\command" "" '"$INSTDIR\Glimpse.exe" "%1"'
-    WriteRegStr HKLM "SOFTWARE\Clients\Media\Glimpse\Capabilities\FileAssociations" ".flac" "Glimpse.Media.flac"
+    !insertmacro RegisterExt ".mp3" "MP3"
+    !insertmacro RegisterExt ".flac" "FLAC"
+    !insertmacro RegisterExt ".wav" "WAV"
+    !insertmacro RegisterExt ".ogg" "OGG Vorbis"
+    !insertmacro RegisterExt ".opus" "Opus"
 
 SectionEnd
 
@@ -112,8 +123,11 @@ Section "Uninstall"
     DeleteRegValue HKLM "SOFTWARE\RegisteredApplications" "Glimpse"
     DeleteRegKey HKLM "SOFTWARE\Clients\Media\Glimpse"
 
-    ; temporary
-    DeleteRegKey HKCR "GlimpsePlayer.Media.flac"
+    !insertmacro UnregisterExt ".mp3"
+    !insertmacro UnregisterExt ".flac"
+    !insertmacro UnregisterExt ".wav"
+    !insertmacro UnregisterExt ".ogg"
+    !insertmacro UnregisterExt ".opus"
 
     DeleteRegKey HKLM "SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\Glimpse"
     DeleteRegKey HKLM "SOFTWARE\Glimpse"
