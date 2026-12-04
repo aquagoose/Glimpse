@@ -27,35 +27,35 @@ InstallDirRegKey HKLM "SOFTWARE\Glimpse" "InstallDir"
 
 !insertmacro MUI_LANGUAGE "English"
 
-# ensure glimpse is not running before installing
+; ensure glimpse is not running before installing
 Function .onInit
-	System::Call 'kernel32::WaitNamedPipe(t "\\.\pipe\GlimpsePlayer")i.R0'
-	IntCmp $R0 0 notRunning
-		System::Call 'kernel32::CloseHandle(p $R0)'
-		MessageBox MB_OK|MB_ICONEXCLAMATION "Glimpse is running. Please close it, then re-run the installer." /SD IDOK
-		Abort
-	notRunning:
+    System::Call 'kernel32::WaitNamedPipe(t "\\.\pipe\GlimpsePlayer")i.R0'
+    IntCmp $R0 0 notRunning
+        System::Call 'kernel32::CloseHandle(p $R0)'
+        MessageBox MB_OK|MB_ICONEXCLAMATION "Glimpse is running. Please close it, then re-run the installer." /SD IDOK
+        Abort
+    notRunning:
 FunctionEnd
 
-# ensure glimpse is not running before uninstalling
+; ensure glimpse is not running before uninstalling
 Function un.onInit
-	System::Call 'kernel32::WaitNamedPipe(t "\\.\pipe\GlimpsePlayer")i.R0'
-	IntCmp $R0 0 notRunning
-		System::Call 'kernel32::CloseHandle(p $R0)'
-		MessageBox MB_OK|MB_ICONEXCLAMATION "Glimpse is running. Please close it, then re-run the uninstaller." /SD IDOK
-		Abort
-	notRunning:
+    System::Call 'kernel32::WaitNamedPipe(t "\\.\pipe\GlimpsePlayer")i.R0'
+    IntCmp $R0 0 notRunning
+        System::Call 'kernel32::CloseHandle(p $R0)'
+        MessageBox MB_OK|MB_ICONEXCLAMATION "Glimpse is running. Please close it, then re-run the uninstaller." /SD IDOK
+        Abort
+    notRunning:
 FunctionEnd
 
 Section "Install Glimpse"
 
     SectionIn RO
     SetOutPath $INSTDIR
-	
-	Delete "$INSTDIR\*.*"
+
+    Delete "$INSTDIR\*.*"
     File /r "${PUBLISHDIR}\*.*"
-	ExecWait "$INSTDIR\vc_redist.x64.exe /install /quiet /norestart"
-	Delete "$INSTDIR\vc_redist.x64.exe"
+    ExecWait "$INSTDIR\vc_redist.x64.exe /install /quiet /norestart"
+    Delete "$INSTDIR\vc_redist.x64.exe"
 
     SetRegView 64
     WriteRegStr HKLM "SOFTWARE\Glimpse" "InstallDir" "$INSTDIR"
@@ -74,8 +74,8 @@ SectionEnd
 
 Section "Start Menu Shortcut"
 
-	# delete the old start menu folders from previous installs, if present
-	Delete "$SMPROGRAMS\Glimpse\*.*"
+    # delete the old start menu folders from previous installs, if present
+    Delete "$SMPROGRAMS\Glimpse\*.*"
     RMDir "$SMPROGRAMS\Glimpse"
     CreateShortcut "$SMPROGRAMS\Glimpse.lnk" "$INSTDIR\Glimpse.exe"
 
@@ -83,27 +83,44 @@ SectionEnd
 
 Section "Make File Associations"
 
-	${RegisterExtension} "$INSTDIR\Glimpse.exe" ".mp3" "GlimpsePlayer.Media.mp3"
-	${RegisterExtension} "$INSTDIR\Glimpse.exe" ".flac" "GlimpsePlayer.Media.flac"
-	${RegisterExtension} "$INSTDIR\Glimpse.exe" ".wav" "GlimpsePlayer.Media.wav"
-	${RegisterExtension} "$INSTDIR\Glimpse.exe" ".ogg" "GlimpsePlayer.Media.ogg"
+    ; unregister all the old garbage from pre-1.3
+    #${UnRegisterExtension} ".mp3" "GlimpsePlayer.Media.mp3"
+    #${UnRegisterExtension} ".flac" "GlimpsePlayer.Media.flac"
+    #${UnRegisterExtension} ".wav" "GlimpsePlayer.Media.wav"
+    #${UnRegisterExtension} ".ogg" "GlimpsePlayer.Media.ogg"
+
+    ; set up glimpse as a registered media player
+    WriteRegStr HKLM "SOFTWARE\Clients\Media\Glimpse" "" "Glimpse"
+    WriteRegStr HKLM "SOFTWARE\Clients\Media\Glimpse\Capabilities" "ApplicationName" "Glimpse"
+    WriteRegStr HKLM "SOFTWARE\Clients\Media\Glimpse\Capabilities" "ApplicationDescription" "Glimpse music player"
+    WriteRegStr HKLM "SOFTWARE\RegisteredApplications" "Glimpse" "SOFTWARE\Clients\Media\Glimpse\Capabilities"
+
+    ; temporarily register flac
+    WriteRegStr HKCR "Glimpse.Media.flac" "" "FLAC Audio File (Glimpse)"
+    WriteRegStr HKCR "Glimpse.Media.flac\DefaultIcon" "" '"$INSTDIR\Glimpse.exe",0'
+    WriteRegStr HKCR "Glimpse.Media.flac\shell" "" "Open"
+    WriteRegStr HKCR "Glimpse.Media.flac\shell\Open\" "" "Play"
+    WriteRegStr HKCR "Glimpse.Media.flac\shell\Open\command" "" '"$INSTDIR\Glimpse.exe" "%1"'
+    WriteRegStr HKLM "SOFTWARE\Clients\Media\Glimpse\Capabilities\FileAssociations" ".flac" "Glimpse.Media.flac"
 
 SectionEnd
 
 Section "Uninstall"
 
     SetRegView 64
+
+    DeleteRegValue HKLM "SOFTWARE\RegisteredApplications" "Glimpse"
+    DeleteRegKey HKLM "SOFTWARE\Clients\Media\Glimpse"
+
+    ; temporary
+    DeleteRegKey HKCR "GlimpsePlayer.Media.flac"
+
     DeleteRegKey HKLM "SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\Glimpse"
     DeleteRegKey HKLM "SOFTWARE\Glimpse"
 
     Delete "$INSTDIR\*.*"
-	RMDir "$INSTDIR"
-	
+    RMDir "$INSTDIR"
+
     Delete "$SMPROGRAMS\Glimpse.lnk"
-	
-	${UnRegisterExtension} ".mp3" "GlimpsePlayer.Media.mp3"
-	${UnRegisterExtension} ".flac" "GlimpsePlayer.Media.flac"
-	${UnRegisterExtension} ".wav" "GlimpsePlayer.Media.wav"
-	${UnRegisterExtension} ".ogg" "GlimpsePlayer.Media.ogg"
 
 SectionEnd

@@ -20,6 +20,7 @@ bool pack = true;
 bool plugins = true;
 bool noPDB = false;
 bool aot = false;
+bool debug = false;
 
 int argPos = 0;
 while (ReadArg(args, ref argPos, out string? arg))
@@ -66,6 +67,9 @@ while (ReadArg(args, ref argPos, out string? arg))
             case "--aot":
                 plugins = false;
                 aot = true;
+                break;
+            case "--debug":
+                debug = true;
                 break;
 
             default:
@@ -131,7 +135,7 @@ List<string> glimpsePublishArgs =
 [
     "publish",
     glimpseSrcDir,
-    "-c", "Release",
+    "-c", debug ? "Debug" : "Release",
     "-r", runtime,
     "-o", publishDir,
     $"-p:GlimpseVersion=\"{version}\"",
@@ -401,6 +405,10 @@ void PrintHelp()
                               
                           --aot
                               Compile using NativeAOT. This will disable plugin support.
+                              
+                          --debug
+                              Create a debug build.
+                              Useful for diagnosing issues in an environment without an IDE or debugger.
                       """);
 }
 
