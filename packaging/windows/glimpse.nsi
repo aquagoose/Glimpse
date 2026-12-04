@@ -97,10 +97,10 @@ SectionEnd
 Section "Make File Associations"
 
     ; unregister all the old garbage from pre-1.3
-    #${UnRegisterExtension} ".mp3" "GlimpsePlayer.Media.mp3"
-    #${UnRegisterExtension} ".flac" "GlimpsePlayer.Media.flac"
-    #${UnRegisterExtension} ".wav" "GlimpsePlayer.Media.wav"
-    #${UnRegisterExtension} ".ogg" "GlimpsePlayer.Media.ogg"
+    ${UnRegisterExtension} ".mp3" "GlimpsePlayer.Media.mp3"
+    ${UnRegisterExtension} ".flac" "GlimpsePlayer.Media.flac"
+    ${UnRegisterExtension} ".wav" "GlimpsePlayer.Media.wav"
+    ${UnRegisterExtension} ".ogg" "GlimpsePlayer.Media.ogg"
 
     ; set up glimpse as a registered media player
     WriteRegStr HKLM "SOFTWARE\Clients\Media\Glimpse" "" "Glimpse"
