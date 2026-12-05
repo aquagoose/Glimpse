@@ -11,6 +11,8 @@ public static class Program
     [STAThread]
     public static unsafe void Main(string[] args)
     {
+        Logger logger = new Logger();
+        
 #if !DEBUG
         Console.WriteLine("Checking for an already existing instance.");
         NamedPipeClientStream pipeClient = new NamedPipeClientStream(".", Glimpse.PipeServerName, PipeDirection.Out);
@@ -50,35 +52,27 @@ public static class Program
         {
             string msg = eventArgs.ExceptionObject?.ToString() ??
                          "An error occurred, but there was no message attached.";
+            
+            logger.Log($"An unhandled exception occurred: {msg}");
             SDL.ShowSimpleMessageBox(SDL.MessageBoxFlags.Error, "Glimpse", msg, new SDL.Window());
         };
 
         try
 #endif
         {
-            using Glimpse glimpse = new Glimpse();
-            glimpse.Run(new GlimpsePlayer(), args);
+            Glimpse glimpse = new Glimpse();
+            glimpse.Run(logger, new GlimpsePlayer(), args);
+            glimpse.Dispose();
         }
 #if !DEBUG
         catch (Exception e)
         {
-            // try and log the exception if possible.
-            // for whatever reason sometimes the logger tries to open itself multiple times, throws an exception, then
-            // overwrites the original exception.
-            // todo fix this, ideally by moving away from LastSession.log to a named Glimpse-yyyy-mm-dd-hh-mm-ss.log file
-            try
-            {
-                Logger logger = new Logger();
-                logger.Log(e.ToString());
-            }
-            catch (Exception) { }
-
-            const string title = "Glimpse";
+            logger.Log(e.ToString());
             
-            string logLocation = Path.Combine(IConfigManager.BaseDir, "LastSession.log");
+            string logLocation = logger.CurrentLogFilePath!;
             string message = $"Oops! Glimpse crashed.\nLog file at: {logLocation}\n\nPlease send log file + the following error to the developers:\n{e}";
 
-            SDL.ShowSimpleMessageBox(SDL.MessageBoxFlags.Error, title, message, new SDL.Window());
+            SDL.ShowSimpleMessageBox(SDL.MessageBoxFlags.Error, "Glimpse", message, new SDL.Window());
         }
 #endif
     }

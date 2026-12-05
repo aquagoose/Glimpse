@@ -73,11 +73,10 @@ public class Glimpse : IGlimpse, IDisposable
         _windowIds.Add(id, window);
     }
 
-    public unsafe void Run(Window window, string[] args)
+    public unsafe void Run(Logger logger, Window window, string[] args)
     {
+        Logger = logger;
         _playFiles = [];
-        
-        Logger = new Logger();
         
         _pipeServer = new NamedPipeServerStream(PipeServerName, PipeDirection.In);
         _pipeServer.BeginWaitForConnection(OnPipeServerConnection, this);
