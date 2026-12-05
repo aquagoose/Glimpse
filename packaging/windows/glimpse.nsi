@@ -47,9 +47,9 @@ Function un.onInit
     notRunning:
 FunctionEnd
 
-!macro RegisterExt EXT NAME
-    WriteRegStr HKCR "GlimpsePlayer.Media${EXT}" "" "${NAME} Audio (Glimpse)"
-    WriteRegStr HKCR "GlimpsePlayer.Media${EXT}\DefaultIcon" "" '"$INSTDIR\Glimpse.exe",0'
+!macro RegisterExt EXT NAME ICON
+    WriteRegStr HKCR "GlimpsePlayer.Media${EXT}" "" "${NAME} (Glimpse)"
+    WriteRegStr HKCR "GlimpsePlayer.Media${EXT}\DefaultIcon" "" '"$INSTDIR\Glimpse.exe",-${ICON}'
     WriteRegStr HKCR "GlimpsePlayer.Media${EXT}\shell" "" "Open"
     WriteRegStr HKCR "GlimpsePlayer.Media${EXT}\shell\Open\" "" "Play"
     WriteRegStr HKCR "GlimpsePlayer.Media${EXT}\shell\Open\command" "" '"$INSTDIR\Glimpse.exe" "%1"'
@@ -108,11 +108,11 @@ Section "Make File Associations"
     WriteRegStr HKLM "SOFTWARE\Clients\Media\Glimpse\Capabilities" "ApplicationDescription" "Glimpse music player"
     WriteRegStr HKLM "SOFTWARE\RegisteredApplications" "Glimpse" "SOFTWARE\Clients\Media\Glimpse\Capabilities"
 
-    !insertmacro RegisterExt ".mp3" "MP3"
-    !insertmacro RegisterExt ".flac" "FLAC"
-    !insertmacro RegisterExt ".wav" "WAV"
-    !insertmacro RegisterExt ".ogg" "OGG Vorbis"
-    !insertmacro RegisterExt ".opus" "Opus"
+    !insertmacro RegisterExt ".mp3" "MP3" 1
+    !insertmacro RegisterExt ".flac" "FLAC" 2
+    !insertmacro RegisterExt ".wav" "WAV" 3
+    !insertmacro RegisterExt ".ogg" "OGG Vorbis" 4
+    !insertmacro RegisterExt ".opus" "Opus" 5
 
 SectionEnd
 
