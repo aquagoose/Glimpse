@@ -29,9 +29,18 @@ public class ConfigManager : IConfigManager
         }
 
         string json = File.ReadAllText(fullPath);
-        
-        config = JsonSerializer.Deserialize<T>(json, GetDefaultSerializerOptions());
-        
+
+        try
+        {
+            config = JsonSerializer.Deserialize<T>(json, GetDefaultSerializerOptions());
+        }
+        catch (JsonException e)
+        {
+            _logger.Log($"Failed to load JSON: {e}");
+            config = default;
+            return false;
+        }
+
         _logger.Log("    ... loaded.");
 
         return config != null;
