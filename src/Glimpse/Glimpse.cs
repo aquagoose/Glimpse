@@ -152,7 +152,29 @@ public class Glimpse : IGlimpse, IDisposable
         SDL.SetHint(SDL.Hint.MouseFocusClickthrough, "1");
         SDL.SetHint(SDL.Hint.VideoAllowScreensaver, "1");
         //SDL.SetHint(SDL.Hints.VideoWaylandScaleToDisplay, "1");
-        
+
+        // https://jackjamison.net/blog/sdl-native-wayland/
+        // tries to use wayland if possible, because glimpse's X11 support is... bad
+        // and some things (like the mini player) are broken because yes
+        // could i fix it? probably. do i want to spend time getting X11 perfect? ehh. not really
+        // i think *most* systems that can run glimpse will also have wayland as an option.
+        if (OperatingSystem.IsLinux())
+        {
+            Logger.Log("Checking if Wayland is available...");
+            int numVideoDrivers = SDL.GetNumVideoDrivers();
+            for (int i = 0; i < numVideoDrivers; i++)
+            {
+                if (SDL.GetVideoDriver(i).Equals("wayland", StringComparison.InvariantCultureIgnoreCase))
+                {
+                    // use normal hint priority so that if the SDL_VIDEO_DRIVER environment variable is set,
+                    // it will continue to override this value.
+                    Logger.Log("    ... found");
+                    SDL.SetHintWithPriority(SDL.Hint.VideoDriver, "wayland", SDL.HintPriority.HintNormal);
+                    break;
+                }
+            }
+        }
+
         if (!SDL.Init(SDL.InitFlags.Video | SDL.InitFlags.Events))
             throw new Exception("Failed to initialize SDL.");
 
