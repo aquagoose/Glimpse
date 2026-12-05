@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using System.Diagnostics.CodeAnalysis;
+using System.Globalization;
 using System.Text.Json;
 using Glimpse.API;
 using Glimpse.API.Library;
@@ -19,6 +20,7 @@ public class MusicLibrary : IMusicLibrary
     private readonly AudioPlayer _player;
     private readonly string _databasePath;
     private readonly string _playlistsBasePath;
+    private readonly StringComparer _comparer;
     
     private Task? _indexTask;
     private string? _currentlyIndexedPath;
@@ -56,6 +58,9 @@ public class MusicLibrary : IMusicLibrary
         _player = player;
         _databasePath = Path.Combine(IConfigManager.BaseDir, $"{DatabaseName}.json");
         _playlistsBasePath = Path.Combine(IConfigManager.BaseDir, "Playlists");
+
+        _comparer = StringComparer.Create(CultureInfo.CurrentCulture,
+            CompareOptions.NumericOrdering | CompareOptions.IgnoreCase);
 
         _libraryPaths = [];
         _excludedDirectories = [];
@@ -107,10 +112,10 @@ public class MusicLibrary : IMusicLibrary
     {
         var tracks = _tracks.Values;
         IEnumerable<Track> trackEnumerable = tracks
-            .OrderBy(track => track.Album)
+            .OrderBy(track => track.Album, _comparer)
             .ThenBy(track => track.TrackNumber)
-            .ThenBy(track => track.Title)
-            .ThenBy(track => track.Artist);
+            .ThenBy(track => track.Title, _comparer)
+            .ThenBy(track => track.Artist, _comparer);
 
         return new SizedCollection<Track>(trackEnumerable, (uint) tracks.Count);
     }
@@ -118,7 +123,7 @@ public class MusicLibrary : IMusicLibrary
     public SizedCollection<Album> GetAlbums()
     {
         var albums = _albums.Values;
-        IEnumerable<Album> albumEnumerable = albums.OrderBy(album => album.Name);
+        IEnumerable<Album> albumEnumerable = albums.OrderBy(album => album.Name, _comparer);
 
         return new SizedCollection<Album>(albumEnumerable, (uint) albums.Count);
     }
@@ -126,7 +131,7 @@ public class MusicLibrary : IMusicLibrary
     public SizedCollection<Artist> GetArtists()
     {
         var artists = _artists.Values;
-        IEnumerable<Artist> artistEnumerable = artists.OrderBy(artist => artist.Name);
+        IEnumerable<Artist> artistEnumerable = artists.OrderBy(artist => artist.Name, _comparer);
 
         return new SizedCollection<Artist>(artistEnumerable, (uint) artists.Count);
     }
@@ -134,7 +139,7 @@ public class MusicLibrary : IMusicLibrary
     public SizedCollection<Genre> GetGenres()
     {
         var genres = _genres.Values;
-        IEnumerable<Genre> genreEnumerable = genres.OrderBy(genre => genre.Name);
+        IEnumerable<Genre> genreEnumerable = genres.OrderBy(genre => genre.Name, _comparer);
 
         return new SizedCollection<Genre>(genreEnumerable, (uint) genres.Count);
     }
@@ -257,8 +262,8 @@ public class MusicLibrary : IMusicLibrary
         IEnumerable<Track> orderedTracks = unorderedTracks.Collection
             .OrderBy(track => track.DiscNumber)
             .ThenBy(track => track.TrackNumber)
-            .ThenBy(track => track.Title)
-            .ThenBy(track => track.Artist);
+            .ThenBy(track => track.Title, _comparer)
+            .ThenBy(track => track.Artist, _comparer);
         tracks = new SizedCollection<Track>(orderedTracks, unorderedTracks.Count);
         return true;
     }
@@ -273,10 +278,10 @@ public class MusicLibrary : IMusicLibrary
 
         SizedCollection<Track> unorderedTracks = GetTracksFromPathList(artist.Tracks);
         IEnumerable<Track> orderedTracks = unorderedTracks.Collection
-            .OrderBy(track => track.Album)
+            .OrderBy(track => track.Album, _comparer)
             .ThenBy(track => track.DiscNumber)
             .ThenBy(track => track.TrackNumber)
-            .ThenBy(track => track.Title);
+            .ThenBy(track => track.Title, _comparer);
         tracks = new SizedCollection<Track>(orderedTracks, unorderedTracks.Count);
         return true;
     }
@@ -291,10 +296,10 @@ public class MusicLibrary : IMusicLibrary
 
         SizedCollection<Track> unorderedTracks = GetTracksFromPathList(genre.Tracks);
         IEnumerable<Track> orderedTracks = unorderedTracks.Collection
-            .OrderBy(track => track.Album)
+            .OrderBy(track => track.Album, _comparer)
             .ThenBy(track => track.DiscNumber)
             .ThenBy(track => track.TrackNumber)
-            .ThenBy(track => track.Title);
+            .ThenBy(track => track.Title, _comparer);
         tracks = new SizedCollection<Track>(orderedTracks, unorderedTracks.Count);
         return true;
     }
