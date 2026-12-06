@@ -141,7 +141,7 @@ public class AudioPlayer : IAudioPlayer, IDisposable
 
     private void QueueTrack(in QueuedTrack track, QueueSlot slot, bool autoPlay)
     {
-        _logger?.Log($"Queueing track {track.Path}");
+        //_logger?.Log($"Queueing track {track.Path}");
 
         bool isFirstQueue = autoPlay && QueuedTracks.Count == 0;
 
