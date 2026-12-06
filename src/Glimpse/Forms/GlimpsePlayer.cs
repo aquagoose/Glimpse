@@ -1434,11 +1434,14 @@ public class GlimpsePlayer : Window
                         _queuedTracks.EnsureCapacity(playOrder.Count);
                         foreach (int i in playOrder)
                         {
+                            Track track;
+                            
                             string trackPath = queuedTracks[i].Path;
-                            if (!Glimpse.Library.TryGetTrack(trackPath, out Track? track))
+                            if (queuedTracks[i].Info is not null)
+                                track = new Track(trackPath, queuedTracks[i].Info);
+                            else if (!Glimpse.Library.TryGetTrack(trackPath, out track!))
                             {
-                                if (queuedTracks[i].Info is not TrackInfo info)
-                                    Glimpse.Player.TryGetTrackInfoForFile(trackPath, out info);
+                                Glimpse.Player.TryGetTrackInfoForFile(trackPath, out TrackInfo? info);
                                 track = new Track(trackPath, info);
                             }
                             
