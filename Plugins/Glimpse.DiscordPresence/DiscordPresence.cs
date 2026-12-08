@@ -89,10 +89,10 @@ public partial class DiscordPresence : IPlugin
         RichPresence presence = new RichPresence()
             .WithType(ActivityType.Listening)
             .WithStatusDisplay(StatusDisplayType.State)
-            .WithDetails(info.Title)
-            .WithState(info.Artist)
+            .WithDetails(EnsureLength(info.Title))
+            .WithState(EnsureLength(info.Artist))
             .WithTimestamps(new Timestamps(now - current, now + (total - current)))
-            .WithAssets(new Assets() { LargeImageText = info.Album, LargeImageKey = _currentUrl });
+            .WithAssets(new Assets() { LargeImageText = EnsureLength(info.Album), LargeImageKey = _currentUrl });
         
         Client.SetPresence(presence);
 
@@ -173,6 +173,20 @@ public partial class DiscordPresence : IPlugin
 
         _glimpse.Player.StateChanged -= PlayerOnStateChanged;
         Client.Dispose();
+    }
+
+    // Ensures that a string has a length of at least 2, by inserting a zero-width character at the start.
+    // Discord will just flat out refuse to display a presence if the length is 1, for some reason.
+    // Thanks discord!!1
+    private static string? EnsureLength(string? @string)
+    {
+        if (@string is null)
+            return null;
+
+        if (@string.Length == 1)
+            return $"\u200b{@string}";
+
+        return @string;
     }
 
     [GeneratedRegex(@"\s*([\[(]*)\s*(disc|cd)(\s*)\d+\s*([)\]]*)",
