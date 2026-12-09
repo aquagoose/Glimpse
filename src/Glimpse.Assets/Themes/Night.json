@@ -4,6 +4,7 @@
   "Version": "1.0.0",
   "DarkColors": {
     "Text": "#DDDDDDFF",
+    "SubText": "#B9B9B9FF",
     "MainBackground": "#0A0C26FF",
     "PopupBackground": "#0A0C26FF",
     "Container": "#4949496B",

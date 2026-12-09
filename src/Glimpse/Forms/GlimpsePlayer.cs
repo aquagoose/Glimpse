@@ -1515,7 +1515,7 @@ public class GlimpsePlayer : Window
                                     {
                                         ImGui.TextUnformatted(title);
                                         ImGui.PushFont(ImFontPtr.Null, 14);
-                                        ImGui.PushStyleColor(ImGuiCol.Text, new Vector4(0.75f, 0.75f, 0.75f, 1.0f));
+                                        ImGui.PushStyleColor(ImGuiCol.Text, *ImGui.GetStyleColorVec4(ImGuiCol.TextDisabled));
                                         ImGui.TextUnformatted(
                                             $"{artist} • {album} • {Utils.FormatTimespan(track.Length.GetValueOrDefault())}");
                                         ImGui.PopStyleColor();

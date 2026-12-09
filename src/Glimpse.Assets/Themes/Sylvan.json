@@ -4,6 +4,7 @@
   "Version": "1.0.0",
   "DarkColors": {
     "Text": "#E8E4DCFF",
+    "SubText": "#AEABA5FF",
     "MainBackground": "#181C18F2",
     "PopupBackground": "#111511F0",
     "Container": "#1E3022A0",
@@ -36,6 +37,7 @@
   },
   "LightColors": {
     "Text": "#1A2218FF",
+    "SubText": "#727272FF",
     "MainBackground": "#F0EDE6FF",
     "PopupBackground": "#FAFAF7FC",
     "Container": "#FFFEF9FF",

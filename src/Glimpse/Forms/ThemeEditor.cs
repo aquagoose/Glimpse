@@ -37,6 +37,7 @@ public class ThemeEditor : Popup
             ImGui.BeginChild("ThemeColors", ScaleVec(0, 500));
             
             ImGui.ColorEdit4("Text", ref scheme.Text, "Text color.");
+            ImGui.ColorEdit4("Sub Text", ref scheme.SubText, "Sub-text, such as the text in the queue.");
             
             ImGui.ColorEdit4("Main Background", ref scheme.MainBackground, "The main Glimpse background color.");
             

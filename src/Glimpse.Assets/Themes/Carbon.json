@@ -8,6 +8,7 @@
   },
   "DarkColors": {
     "Text": "#DDDDDDFF",
+    "SubText": "#8E8E8EFF",
     "MainBackground": "#141414FF",
     "PopupBackground": "#262626FF",
     "Container": "#4949496B",
