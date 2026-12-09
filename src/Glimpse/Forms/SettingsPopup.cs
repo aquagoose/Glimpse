@@ -381,7 +381,7 @@ public class SettingsPopup : Popup
 
         Logger logger = Glimpse.Logger;
         
-        logger.Log("Saving and applying config changes.");
+        logger.Log(LogSeverity.Debug, "Saving and applying config changes.");
         //Glimpse.Player.Stop();
         
         Glimpse.Config = _currentConfig;
@@ -652,7 +652,7 @@ public class SettingsPopup : Popup
             {
                 if (filelist == null)
                 {
-                    _glimpse.Logger.Log($"An error occurred in the file dialog (instance {(int) userdata}): {SDL.GetError()}");
+                    _glimpse.Logger.Log(LogSeverity.Error, $"An error occurred in the file dialog (instance {(int) userdata}): {SDL.GetError()}");
                     return;
                 }
 

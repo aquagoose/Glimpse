@@ -1,5 +1,6 @@
 using System.Runtime.InteropServices;
 using System.Text.Json;
+using Glimpse.API;
 using Hexa.NET.ImGui;
 using piko.SDL3;
 
@@ -125,7 +126,7 @@ public class ThemeEditor : Popup
         while (*files != null)
         {
             string path = new string(*files);
-            Glimpse.Logger.Log($"Saving theme to \"{path}\"");
+            Glimpse.Logger.Log(LogSeverity.Debug, $"Saving theme to \"{path}\"");
             _theme = _workingTheme;
             File.WriteAllText(path, JsonSerializer.Serialize(_theme, ConfigManager.GetDefaultSerializerOptions()));
             

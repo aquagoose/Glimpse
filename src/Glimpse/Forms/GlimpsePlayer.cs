@@ -240,7 +240,7 @@ public class GlimpsePlayer : Window
             catch (Exception e)
             {
                 _albumArt = null;
-                Glimpse.Logger.Log($"Failed to load album art: {e}");
+                Glimpse.Logger.Log(LogSeverity.Error, $"Failed to load album art: {e}");
             }
 
             _newAlbumArt = null;
@@ -1624,7 +1624,7 @@ public class GlimpsePlayer : Window
     private async Task CheckForNewerVersion()
     {
         Logger logger = Glimpse.Logger;
-        logger.Log("Checking for update...");
+        logger.Log(LogSeverity.Debug, "Checking for update...");
         
         try
         {
@@ -1647,7 +1647,7 @@ public class GlimpsePlayer : Window
 
             if (newVersion <= thisVersion)
             {
-                logger.Log("Glimpse is up to date.");
+                logger.Log(LogSeverity.Info, "Glimpse is up to date.");
                 return;
             }
 
@@ -1657,11 +1657,11 @@ public class GlimpsePlayer : Window
 
             _newVersion = newVersion;
             _newVersionURL = newVersionUrl;
-            logger.Log($"Version {_newVersion} is available!");
+            logger.Log(LogSeverity.Info, $"Version {_newVersion} is available!");
         }
         catch (Exception e)
         {
-            logger.Log($"Error occurred while checking for update: {e}");
+            logger.Log(LogSeverity.Error, $"Error occurred while checking for update: {e}");
         }
     }
 
@@ -1804,7 +1804,7 @@ public class GlimpsePlayer : Window
     {
         if (_favoritesPlaylist == null && !Glimpse.Library.TryGetPlaylist(IMusicLibrary.FavoritesPlaylistName, out _favoritesPlaylist))
         {
-            Glimpse.Logger.Log("Favorites playlist is missing, a new one is being created.");
+            Glimpse.Logger.Log(LogSeverity.Warning, "Favorites playlist is missing, a new one is being created.");
             _favoritesPlaylist = new Playlist(IMusicLibrary.FavoritesPlaylistName, []);
             Glimpse.Library.UpdatePlaylist(_favoritesPlaylist);
         }
@@ -1989,7 +1989,7 @@ public class GlimpsePlayer : Window
         }
         catch (Exception e)
         {
-            Glimpse.Logger.Log("Couldn't load theme. Using default.");
+            Glimpse.Logger.Log(LogSeverity.Warning, $"Couldn't load theme \"{themeName}\". Using default.");
             stream = Asset.GetAssetStream($"Themes.{Theme.DefaultTheme}.json");
         }
 

@@ -11,8 +11,6 @@ public static class Program
     [STAThread]
     public static unsafe void Main(string[] args)
     {
-        Logger logger = new Logger();
-        
 #if !DEBUG
         Console.WriteLine("Checking for an already existing instance.");
         NamedPipeClientStream pipeClient = new NamedPipeClientStream(".", Glimpse.PipeServerName, PipeDirection.Out);
@@ -48,13 +46,21 @@ public static class Program
 
         pipeClient.Dispose();
         
+#endif
+        Logger logger = new Logger();
+#if !DEBUG
+        
         AppDomain.CurrentDomain.UnhandledException += (sender, eventArgs) =>
         {
             string msg = eventArgs.ExceptionObject?.ToString() ??
                          "An error occurred, but there was no message attached.";
             
-            logger.Log($"An unhandled exception occurred: {msg}");
-            SDL.ShowSimpleMessageBox(SDL.MessageBoxFlags.Error, "Glimpse", msg, new SDL.Window());
+            logger.Log(LogSeverity.Error, $"An unhandled exception occurred: {msg}");
+            
+            string logLocation = logger.CurrentLogFilePath!;
+            string message = $"Oops! Glimpse crashed.\nLog file at: {logLocation}\nSet GLIMPSE_TRACE=1 to enable verbose debugging.\n\nPlease send log file + the following error to the developers:\n{msg}";
+            
+            SDL.ShowSimpleMessageBox(SDL.MessageBoxFlags.Error, "Glimpse", message, new SDL.Window());
         };
 
         try
@@ -67,10 +73,10 @@ public static class Program
 #if !DEBUG
         catch (Exception e)
         {
-            logger.Log(e.ToString());
+            logger.Log(LogSeverity.Error, e.ToString());
             
             string logLocation = logger.CurrentLogFilePath!;
-            string message = $"Oops! Glimpse crashed.\nLog file at: {logLocation}\n\nPlease send log file + the following error to the developers:\n{e}";
+            string message = $"Oops! Glimpse crashed.\nLog file at: {logLocation}\nSet GLIMPSE_TRACE=1 to enable verbose debugging.\n\nPlease send log file + the following error to the developers:\n{e}";
 
             SDL.ShowSimpleMessageBox(SDL.MessageBoxFlags.Error, "Glimpse", message, new SDL.Window());
         }

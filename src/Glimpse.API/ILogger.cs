@@ -21,5 +21,8 @@ public interface ILogger
     /// <remarks>This value will <b>NEVER</b> be null unless Glimpse is running in debug mode.</remarks>
     public string? CurrentLogFilePath { get; }
     
-    public void Log(string message, [CallerLineNumber] int lineNumber = 0, [CallerFilePath] string file = "");
+    public void Log(LogSeverity severity, string message, [CallerLineNumber] int lineNumber = 0, [CallerFilePath] string file = "");
+
+    public void Log(string message, [CallerLineNumber] int lineNumber = 0, [CallerFilePath] string file = "")
+        => Log(LogSeverity.Verbose, message, lineNumber, file);
 }

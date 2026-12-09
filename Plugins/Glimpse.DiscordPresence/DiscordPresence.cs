@@ -117,7 +117,7 @@ public partial class DiscordPresence : IPlugin
                 return;
             }
 
-            _glimpse.Logger.Log("  ... not found in album art cache, querying musicbrainz...");
+            _glimpse.Logger.Log(LogSeverity.Debug, $"Album \"{albumName}\" not found in album cache, querying musicbrainz...");
             
             Task.Run(() =>
             {
@@ -154,7 +154,7 @@ public partial class DiscordPresence : IPlugin
                     if (_currentUrl == null)
                         continue;
 
-                    _glimpse.Logger.Log($"  ... found at {_currentUrl}");
+                    _glimpse.Logger.Log(LogSeverity.Debug, $"  ... found at {_currentUrl}");
                     _config.AlbumArt[albumName] = _currentUrl;
                     _glimpse.ConfigManager.WriteConfig("Discord", _config);
 

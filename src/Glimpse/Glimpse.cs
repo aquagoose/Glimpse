@@ -101,7 +101,7 @@ public class Glimpse : IGlimpse, IDisposable
             }
             catch (Exception e)
             {
-                Logger.Log($"Could not parse version number! Using fallback. {e}.");
+                Logger.Log(LogSeverity.Error, $"Could not parse version number! Using fallback. {e}.");
 
                 Version? assVersion = ass.GetName().Version;
                 // ass does not have a version
@@ -113,7 +113,7 @@ public class Glimpse : IGlimpse, IDisposable
 #endif
         }
             
-        Logger.Log($"Glimpse {Version}");
+        Logger.Log(LogSeverity.Info, $"Glimpse {Version}");
         SDL.SetAppMetadataProperty(SDL.Prop.AppMetadataNameString, "Glimpse");
         SDL.SetAppMetadataProperty(SDL.Prop.AppMetadataVersionString, Version.ToString());
         SDL.SetAppMetadataProperty(SDL.Prop.AppMetadataIdentifierString, "com.aquagoose.glimpse");
@@ -126,12 +126,12 @@ public class Glimpse : IGlimpse, IDisposable
         ConfigManager = new ConfigManager(Logger);
         
         Platform = Platform.AutoDetect();
-        Logger.Log($"Detected platform {Platform.GetType()}");
+        Logger.Log(LogSeverity.Info, $"Detected platform {Platform.GetType()}");
         
-        Logger.Log("Loading player configuration.");
+        Logger.Log(LogSeverity.Debug, "Loading player configuration.");
         if (!ConfigManager.TryGetConfig(GlimpseConfig.ConfigName, out Config))
         {
-            Logger.Log("   ... Failed: Searching for alpha config.");
+            Logger.Log(LogSeverity.Debug, "   ... Failed: Searching for alpha config.");
             
             Config = new GlimpseConfig();
             // Seamlessly transition an alpha configuration (< 0.1.0) over to the new config system. 
@@ -143,7 +143,7 @@ public class Glimpse : IGlimpse, IDisposable
                 File.Delete(configPath); // Delete old config as its no longer needed, and will prevent confusion if the user tries to edit the file.
             }
             else
-                Logger.Log("   ... Failed: Creating new config.");
+                Logger.Log(LogSeverity.Debug, "   ... Failed: Creating new config.");
             
             ConfigManager.WriteConfig(GlimpseConfig.ConfigName, Config);
         }
@@ -194,7 +194,7 @@ public class Glimpse : IGlimpse, IDisposable
         }
         else
         {
-            Logger.Log($"Requested locale '{requestedLocale}' is not available. Loading default locale '{defaultLocale}'.");
+            Logger.Log(LogSeverity.Error, $"Requested locale '{requestedLocale}' is not available. Loading default locale '{defaultLocale}'.");
             Locale = Locale.LoadLocale(defaultLocale);
             Config.General.Language = defaultLocale;
         }
@@ -231,13 +231,13 @@ public class Glimpse : IGlimpse, IDisposable
         
         if (Directory.Exists(pluginsLocationInstallDir))
         {
-            Logger.Log($"Searching for plugins in {pluginsLocationInstallDir}");
+            Logger.Log(LogSeverity.Debug, $"Searching for plugins in {pluginsLocationInstallDir}");
             LoadPluginsFromDir(pluginsLocationInstallDir);
         }
 
         if (Directory.Exists(pluginsLocationAppData))
         {
-            Logger.Log($"Searching for plugins in {pluginsLocationAppData}");
+            Logger.Log(LogSeverity.Debug, $"Searching for plugins in {pluginsLocationAppData}");
             LoadPluginsFromDir(pluginsLocationAppData);
         }
 #endif
@@ -314,7 +314,7 @@ public class Glimpse : IGlimpse, IDisposable
         int threadId = Environment.CurrentManagedThreadId;
         if (threadId != _mainThreadID)
             //throw new Exception($"Event {(SDL.EventType) @event.Type} was sent on a separate thread.");
-            Logger.Log($"Event {(SDL.EventType) @event->Type} was sent on a separate thread!!! Thread ID: {threadId}, Main Thread ID: {_mainThreadID}");
+            Logger.Log(LogSeverity.Warning, $"Event {(SDL.EventType) @event->Type} was sent on a separate thread!!! Thread ID: {threadId}, Main Thread ID: {_mainThreadID}");
         
         switch ((SDL.EventType) @event->Type)
         {
@@ -553,6 +553,7 @@ public class Glimpse : IGlimpse, IDisposable
     
     public void Dispose()
     {
+        Logger.Log(LogSeverity.Debug, "Closing Glimpse.");
         ConfigManager.WriteConfig(GlimpseConfig.ConfigName, Config);
         
 #if !PUBLISH_AOT
@@ -859,7 +860,7 @@ public class Glimpse : IGlimpse, IDisposable
                     playFiles = [file];
                 else
                 {
-                    Logger.Log($"Attempted to do something with dropped file '{file}', but it was not a supported file.");
+                    Logger.Log(LogSeverity.Error, $"Attempted to do something with dropped file '{file}', but it was not a supported file.");
                     MainWindow.AddPopup(new MessageBoxPopup(MessageBoxPopup.Buttons.Ok,
                         Locale.GetString("Popup.UnsupportedFile.Name"),
                         Locale.GetString("Popup.UnsupportedFile.Text", extension)));
@@ -914,13 +915,13 @@ public class Glimpse : IGlimpse, IDisposable
         // plugin load errors shouldn't crash glimpse, especially for an incompatible api version.
         catch (ReflectionTypeLoadException e)
         {
-            Logger.Log($"Failed to load plugin \"{id}\":\n{e}");
+            Logger.Log(LogSeverity.Error, $"Failed to load plugin \"{id}\":\n{e}");
             ((GlimpsePlayer) MainWindow).AddPopup(new MessageBoxPopup(MessageBoxPopup.Buttons.Ok,
                 Locale.GetString("Popup.PluginError.Name"), Locale.GetString("Popup.PluginError.IncompatibleAPI", id)));
         }
         catch (Exception e)
         {
-            Logger.Log($"Failed to load plugin \"{id}\":\n{e}");
+            Logger.Log(LogSeverity.Error, $"Failed to load plugin \"{id}\":\n{e}");
             ((GlimpsePlayer) MainWindow).AddPopup(new MessageBoxPopup(MessageBoxPopup.Buttons.Ok,
                 Locale.GetString("Popup.PluginError.Name"),
                 Locale.GetString("Popup.PluginError.GeneralLoadFailure", id, e)));

@@ -178,7 +178,7 @@ public class MusicLibrary : IMusicLibrary
         {
             if (!Directory.Exists(libraryPath))
             {
-                _glimpse.Logger.Log($"ERROR: Library path \"{libraryPath}\" does not exist! Skipping...");
+                _glimpse.Logger.Log(LogSeverity.Warning, $"Library path \"{libraryPath}\" does not exist! Skipping...");
                 continue;
             }
 
@@ -487,7 +487,7 @@ public class MusicLibrary : IMusicLibrary
         
         foreach (string libraryPath in _libraryPaths)
         {
-            _glimpse.Logger.Log($"Indexing library path: {libraryPath}");
+            _glimpse.Logger.Log(LogSeverity.Debug, $"Indexing library path: {libraryPath}");
 
             // TODO: Could probably be made more efficient using recursive-esque pattern?
             foreach (string directory in GetLibraryPaths())
@@ -498,7 +498,7 @@ public class MusicLibrary : IMusicLibrary
                     _currentlyIndexedPath = path;
                     if (!_player.TryGetTrackInfoForFile(path, out TrackInfo? info))
                     {
-                        _glimpse.Logger.Log("    ... failed.");
+                        _glimpse.Logger.Log(LogSeverity.Warning, $"    Failed to index \"{path}\"");
                         continue;
                     }
 
@@ -562,7 +562,7 @@ public class MusicLibrary : IMusicLibrary
 
         _currentlyIndexedPath = null;
         SaveLibrary(false);
-        _glimpse.Logger.Log("Indexing complete!");
+        _glimpse.Logger.Log(LogSeverity.Info, "Indexing complete!");
     }
 
     public delegate void OnUpdate();

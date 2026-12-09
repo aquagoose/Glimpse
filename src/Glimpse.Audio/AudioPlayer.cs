@@ -141,7 +141,7 @@ public class AudioPlayer : IAudioPlayer, IDisposable
 
     private void QueueTrack(in QueuedTrack track, QueueSlot slot, bool autoPlay)
     {
-        //_logger?.Log($"Queueing track {track.Path}");
+        _logger?.Log($"Queueing track {track.Path}");
 
         bool isFirstQueue = autoPlay && QueuedTracks.Count == 0;
 
@@ -194,7 +194,7 @@ public class AudioPlayer : IAudioPlayer, IDisposable
 
                 if (!TryGetTrackInfoForFile(fullFilePath, out TrackInfo? fileInfo))
                 {
-                    _logger?.Log($"Cue file: Failed to get track info for file \"{fullFilePath}\"!");
+                    _logger?.Log(LogSeverity.Error, $"Cue file: Failed to get track info for file \"{fullFilePath}\"!");
                     continue;
                 }
 
@@ -451,7 +451,7 @@ public class AudioPlayer : IAudioPlayer, IDisposable
         }
         catch (Exception e)
         {
-            _logger?.Log($"    Failed! Exception: ====================================\n{e}");
+            _logger?.Log(LogSeverity.Error, $"Failed to get track info for file:\n{e}");
             info = null;
             return false;
         }
@@ -488,7 +488,7 @@ public class AudioPlayer : IAudioPlayer, IDisposable
             }
             catch (Exception e)
             {
-                _logger?.Log($"Failed to create codec stream: {e}");
+                _logger?.Log(LogSeverity.Error, $"Failed to create codec stream: {e}");
                 stream = null;
                 return false;
             }
@@ -496,7 +496,7 @@ public class AudioPlayer : IAudioPlayer, IDisposable
             return true;
         }
 
-        _logger?.Log($"File type {Path.GetExtension(path)} not supported!");
+        _logger?.Log(LogSeverity.Warning, $"File type {Path.GetExtension(path)} not supported!");
         stream = null;
         return false;
     }

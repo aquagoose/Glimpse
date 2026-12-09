@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using Glimpse.API;
 using Glimpse.Audio;
 using Glimpse.Library;
 using Hexa.NET.ImGui;
@@ -47,7 +48,7 @@ public sealed class RemoveTrackPopup : Popup
                     player.Stop();
 
                 if (!library.TryDeleteTrack(_track.Path))
-                    Glimpse.Logger.Log($"ERROR: Could not delete track \"{_track}\" from the database!");
+                    Glimpse.Logger.Log(LogSeverity.Error, $"Could not delete track \"{_track}\" from the database!");
                 
                 if (_deleteFromFileSystem)
                     File.Delete(_track.Path);

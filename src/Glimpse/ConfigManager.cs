@@ -36,7 +36,7 @@ public class ConfigManager : IConfigManager
         }
         catch (JsonException e)
         {
-            _logger.Log($"Failed to load JSON: {e}");
+            _logger.Log(LogSeverity.Error, $"Failed to load JSON: {e}");
             config = default;
             return false;
         }
