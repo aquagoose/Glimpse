@@ -134,11 +134,13 @@ public class GlimpsePlayer : Window
                         player.PlayOrder.Add(order);
 
                     // bleeghh. i should probably expose the ability to set this.
-                    player.Play(playState.CurrentTrackIndex);
-                    player.Pause();
-                    
-                    if (playState.TrackSeconds > 0)
-                        player.Seek(playState.TrackSeconds);
+                    if (player.Play(playState.CurrentTrackIndex))
+                    {
+                        player.Pause();
+
+                        if (playState.TrackSeconds > 0)
+                            player.Seek(playState.TrackSeconds);
+                    }
                 }
             }
         }
@@ -2034,7 +2036,7 @@ public class GlimpsePlayer : Window
             scroll.Timer -= dt;
         else
         {
-            const float scrollSpeed = 20;
+            float scrollSpeed = 20 * Scale;
             
             if (scroll.Reverse)
                 scroll.Offset -= scrollSpeed * dt;
