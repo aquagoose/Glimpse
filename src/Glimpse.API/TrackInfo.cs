@@ -16,16 +16,17 @@ public class TrackInfo
 
     public readonly string? AlbumArtist;
     
-    public uint? TotalTracks;
+    public readonly uint? TotalTracks;
 
-    public uint? DiscNumber;
+    public readonly uint? DiscNumber;
 
-    public uint? TotalDiscs;
+    public readonly uint? TotalDiscs;
 
     public readonly Image? AlbumArt;
 
-    public TrackInfo(uint? trackNumber, string? title, string? artist, string? album, TimeSpan? length, string? genre,
-        string? albumArtist, uint? totalTracks, uint? discNumber, uint? totalDiscs, Image? albumArt)
+    public TrackInfo(uint? trackNumber = null, string? title = null, string? artist = null, string? album = null,
+        TimeSpan? length = null, string? genre = null, string? albumArtist = null, uint? totalTracks = null,
+        uint? discNumber = null, uint? totalDiscs = null, Image? albumArt = null)
     {
         TrackNumber = trackNumber;
         Title = title;

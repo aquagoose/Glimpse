@@ -556,9 +556,8 @@ public class AudioPlayer : IAudioPlayer, IDisposable
             if (nextTrack.Path == currentTrack.Path && nextTrack.ID == currentTrack.ID + 1)
             {
                 Debug.Assert(_activeTrack != null);
-                // todo TrackInfo.Null, this is comical
                 if (nextTrack.Info is not TrackInfo nextInfo)
-                    nextInfo = new TrackInfo(null, null, null, null, null, null, null, null, null, null, null);
+                    nextInfo = new TrackInfo();
                 
                 _activeTrack.Offset = nextTrack.Offset;
                 _activeTrack.LengthInSeconds = nextInfo.Length?.TotalSeconds ?? 0;
