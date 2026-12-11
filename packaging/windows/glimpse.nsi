@@ -113,6 +113,9 @@ Section "Make File Associations"
     !insertmacro RegisterExt ".wav" "WAV" 3
     !insertmacro RegisterExt ".ogg" "OGG Vorbis" 4
     !insertmacro RegisterExt ".opus" "Opus" 5
+    !insertmacro RegisterExt ".cue" "Cue File" 100
+    !insertmacro RegisterExt ".m3u" "M3U Playlist" 101
+    !insertmacro RegisterExt ".m3u8" "M3U Playlist" 101
 
 SectionEnd
 
@@ -128,6 +131,9 @@ Section "Uninstall"
     !insertmacro UnregisterExt ".wav"
     !insertmacro UnregisterExt ".ogg"
     !insertmacro UnregisterExt ".opus"
+    !insertmacro UnregisterExt ".cue"
+    !insertmacro UnregisterExt ".m3u"
+    !insertmacro UnregisterExt ".m3u8"
 
     DeleteRegKey HKLM "SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\Glimpse"
     DeleteRegKey HKLM "SOFTWARE\Glimpse"
