@@ -10,7 +10,7 @@ public struct AudioConfig() : IEquatable<AudioConfig>
     
     public double SpeedAdjust = 1.0;
     
-    public bool SaveStateOnExit = true;
+    public bool SaveStateOnExit = false;
 
     public bool Equals(AudioConfig other)
     {

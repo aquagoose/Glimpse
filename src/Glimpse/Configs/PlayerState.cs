@@ -13,7 +13,7 @@ public struct PlayerState()
     
     public double TrackSeconds;
     
-    public AudioPlayer.QueuedTrack[] PlayQueue;
+    public string[] PlayQueue;
 
     public int[] PlayOrder;
 

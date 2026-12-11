@@ -128,8 +128,8 @@ public class GlimpsePlayer : Window
                 // if the play order's length doesn't match, just ignore, rather than crashing or doing other weird things
                 if (playState.PlayQueue.Length > 0 && playState.PlayOrder.Length == playState.PlayQueue.Length)
                 {
-                    foreach (AudioPlayer.QueuedTrack track in playState.PlayQueue)
-                        player.QueuedTracks.Add(track);
+                    foreach (string track in playState.PlayQueue)
+                        player.QueuedTracks.Add(new AudioPlayer.QueuedTrack(track));
                     foreach (int order in playState.PlayOrder)
                         player.PlayOrder.Add(order);
 
@@ -1729,10 +1729,10 @@ public class GlimpsePlayer : Window
                 playerState.PlayQueue = [];
                 playerState.PlayOrder = [];
             }
-            else 
+            else
             {
                 playerState.TrackSeconds = player.ElapsedTime.TotalSeconds;
-                playerState.PlayQueue = player.QueuedTracks.ToArray();
+                playerState.PlayQueue = player.QueuedTracks.Select(track => track.Path).ToArray();
                 playerState.PlayOrder = player.PlayOrder.ToArray();
                 playerState.CurrentTrackIndex = player.CurrentTrackIndex;
             }
@@ -1740,6 +1740,8 @@ public class GlimpsePlayer : Window
             // always overwrite the player state.
             state.Player = playerState;
         }
+        else
+            state.Player = null;
         
         if (Glimpse.Config.Appearance.SaveWindowStateOnExit)
         {
