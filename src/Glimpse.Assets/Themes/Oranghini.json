@@ -33,14 +33,14 @@
     "TabHovered": "#FFAA00FF",
     "Tab": "#FF770096",
     "TabActive": "#FF7700FF",
-    "SeekBar": "#E04D01FF",
-    "TableHeader": "#E04D01FF",
+    "SeekBar": "#E04D00FF",
+    "TableHeader": "#E04D00FF",
     "Link": "#FF7700AA",
     "PopupDimBackground": "#33333359"
   },
   "LightColors": {
     "Text": "#141414DC",
-    "SubText": "#6C6C6CFF",
+    "SubText": "#444444FF",
     "MainBackground": "#F0F0F0F0",
     "PopupBackground": "#FFFFFFFF",
     "Container": "#AAAAAA33",
@@ -66,8 +66,8 @@
     "TabHovered": "#FFAA00FF",
     "Tab": "#FF770096",
     "TabActive": "#FF7700FF",
-    "SeekBar": "#E04D01FF",
-    "TableHeader": "#E04D01FF",
+    "SeekBar": "#E04D00FF",
+    "TableHeader": "#E04D00FF",
     "Link": "#FF7700AA",
     "PopupDimBackground": "#DDDDDD59"
   }
