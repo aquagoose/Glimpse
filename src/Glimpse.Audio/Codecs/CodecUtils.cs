@@ -1,4 +1,5 @@
-﻿using Glimpse.API;
+﻿using System.Runtime.CompilerServices;
+using Glimpse.API;
 using Glimpse.API.Codecs;
 using TagLib;
 using File = TagLib.File;
@@ -41,16 +42,16 @@ public static class CodecUtils
     {
         using File file = File.Create(path);
 
-        uint trackNumber = file.Tag.Track;
+        uint? trackNumber = NullIfZero(file.Tag.Track);
         string title = file.Tag.Title ?? Path.GetFileNameWithoutExtension(path); // Better UX to show filename if song is not recognized. TODO: Put this in TrackInfo itself. Or perhaps handle it from within the UI?
         string? artist = file.Tag.FirstPerformer;
         string? album = file.Tag.Album;
         TimeSpan? length = file.Properties.Duration;
         string? genre = file.Tag.FirstGenre;
         string? albumArtist = file.Tag.FirstAlbumArtist;
-        uint? totalTracks = file.Tag.TrackCount;
-        uint? discNumber = file.Tag.Disc;
-        uint? totalDiscs = file.Tag.DiscCount;
+        uint? totalTracks = NullIfZero(file.Tag.TrackCount);
+        uint? discNumber = NullIfZero(file.Tag.Disc);
+        uint? totalDiscs = NullIfZero(file.Tag.DiscCount);
         
         TrackInfo.Image albumArt = null;
         if (file.Tag.Pictures is { Length: > 0 })
@@ -60,5 +61,13 @@ public static class CodecUtils
         }
 
         return new TrackInfo(trackNumber, title, artist, album, length, genre, albumArtist, totalTracks, discNumber, totalDiscs, albumArt);
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static uint? NullIfZero(uint value)
+    {
+        if (value == 0)
+            return null;
+        return value;
     }
 }
