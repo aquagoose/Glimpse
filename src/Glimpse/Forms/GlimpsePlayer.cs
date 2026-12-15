@@ -44,6 +44,7 @@ public class GlimpsePlayer : Window
     private AlbumView _currentView;
     private SizedCollection<Track> _currentTracks;
     private SizedCollection<string> _albums;
+    private uint _numDiscChanges;
 
     // set this value to false, to update the play queue tab.
     // after the queue has updated, it will set this value to true, to prevent it updating every frame.
@@ -1189,7 +1190,7 @@ public class GlimpsePlayer : Window
 
                         string currentTrackPath = Glimpse.Player.CurrentTrackPath;
                         //int songEntryHeight = (int) (25 * Scale);
-
+                        
                         ImGuiListClipperPtr clipper = ImGui.ImGuiListClipper();
                         clipper.Begin((int) _currentTracks.Count/*, songEntryHeight*/);
                         while (clipper.Step())
@@ -1214,7 +1215,13 @@ public class GlimpsePlayer : Window
                                 else
                                     trackNumber = track.TrackNumber;
 
-                                ImGui.TextUnformatted(trackNumber.ToString());
+                                // only show the disc number if there's at least one disc change.
+                                // we check for >1 as the counter records the first disc it encounters
+                                // as a disc change, so we must disregard that.
+                                if (_numDiscChanges > 1 && track.DiscNumber is uint discNumber)
+                                    ImGui.TextUnformatted($"{discNumber}–{trackNumber:00}");
+                                else
+                                    ImGui.TextUnformatted(trackNumber.ToString());
 
                                 ImGui.TableNextColumn();
 
@@ -1898,6 +1905,7 @@ public class GlimpsePlayer : Window
     private void ChangeAlbum(string? albumName)
     {
         _currentAlbum = albumName;
+        _numDiscChanges = 0;
         if (albumName == null)
             _currentTracks = Glimpse.Library.GetTracks();
         else
@@ -1908,6 +1916,19 @@ public class GlimpsePlayer : Window
                 {
                     if (!Glimpse.Library.TryGetTracksForAlbum(albumName, out _currentTracks))
                         goto default;
+                    
+                    // calculate the number of disc changes.
+                    // only do this in the album view. for everything else, we don't want to note the disc.
+                    uint? currentDisc = null;
+                    foreach (Track track in _currentTracks.Collection)
+                    {
+                        if (track.DiscNumber == currentDisc)
+                            continue;
+
+                        currentDisc = track.DiscNumber;
+                        _numDiscChanges++;
+                    }
+                    
                     break;
                 }
 
@@ -1936,7 +1957,6 @@ public class GlimpsePlayer : Window
                     _currentTracks = Glimpse.Library.GetTracks();
                     break;
             }
-            
         }
     }
 
