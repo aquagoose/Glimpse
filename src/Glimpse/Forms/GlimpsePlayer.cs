@@ -1354,6 +1354,11 @@ public class GlimpsePlayer : Window
                                         AddPopup(new RemoveTrackPopup(path, false));
                                     if (Glimpse.Config.General.EnableFileDeletion && ImGui.Selectable(locale.GetString("Menu.DeleteFile")))
                                         AddPopup(new RemoveTrackPopup(path,true));
+                                    
+                                    ImGui.Separator();
+                                    
+                                    if (ImGui.Selectable(locale.GetString("Menu.Properties")))
+                                        AddPopup(new TrackPropertiesPopup(path));
 
                                     ImGui.EndPopup();
                                 }
