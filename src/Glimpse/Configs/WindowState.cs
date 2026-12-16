@@ -3,7 +3,6 @@ using System.Text.Json.Serialization;
 
 namespace Glimpse.Configs;
 
-[method: JsonConstructor]
 public struct WindowState()
 {
     public Point Position;

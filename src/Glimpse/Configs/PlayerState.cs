@@ -4,7 +4,6 @@ using Glimpse.Audio;
 
 namespace Glimpse.Configs;
 
-[method: JsonConstructor]
 public struct PlayerState()
 {
     public ShuffleMode Shuffle;
