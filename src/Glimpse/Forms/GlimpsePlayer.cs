@@ -1144,7 +1144,7 @@ public class GlimpsePlayer : Window
                     }
 
                     if (ImGui.ImageButton("ReportBug", _bugButton, ScaleVec(16), Vector4.Zero, iconsColor))
-                        Utils.OpenLink("https://github.com/aquagoose/Glimpse/issues/new?template=bug_report.md");
+                        Utils.OpenLink("https://glimpseplayer.com/reportbug");
 
                     ImGui.SetItemTooltipUnformatted(locale.GetString("Player.ReportBug"));
                     
