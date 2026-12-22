@@ -113,6 +113,7 @@ public class MusicLibrary : IMusicLibrary
         var tracks = _tracks.Values;
         IEnumerable<Track> trackEnumerable = tracks
             .OrderBy(track => track.Album, _comparer)
+            .ThenBy(track => track.DiscNumber)
             .ThenBy(track => track.TrackNumber)
             .ThenBy(track => track.Title, _comparer)
             .ThenBy(track => track.Artist, _comparer);

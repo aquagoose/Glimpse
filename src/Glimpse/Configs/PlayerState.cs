@@ -4,7 +4,6 @@ using Glimpse.Audio;
 
 namespace Glimpse.Configs;
 
-[method: JsonConstructor]
 public struct PlayerState()
 {
     public ShuffleMode Shuffle;
@@ -13,7 +12,7 @@ public struct PlayerState()
     
     public double TrackSeconds;
     
-    public AudioPlayer.QueuedTrack[] PlayQueue;
+    public string[] PlayQueue;
 
     public int[] PlayOrder;
 

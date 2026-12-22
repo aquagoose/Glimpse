@@ -4,3 +4,6 @@
 3 ICON "icons/WAV.ico"
 4 ICON "icons/OGG.ico"
 5 ICON "icons/OPUS.ico"
+
+100 ICON "icons/CUE.ico"
+101 ICON "icons/M3U.ico"

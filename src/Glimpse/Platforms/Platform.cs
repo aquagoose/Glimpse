@@ -30,8 +30,10 @@ public abstract class Platform : IDisposable
 
     public static Platform AutoDetect()
     {
+#if !NO_WINDOWS
         if (OperatingSystem.IsWindows())
             return new WindowsPlatform();
+#endif
         
         if (OperatingSystem.IsLinux())
             return new LinuxPlatform();

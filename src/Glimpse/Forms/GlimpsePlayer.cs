@@ -44,6 +44,7 @@ public class GlimpsePlayer : Window
     private AlbumView _currentView;
     private SizedCollection<Track> _currentTracks;
     private SizedCollection<string> _albums;
+    private uint _numDiscChanges;
 
     // set this value to false, to update the play queue tab.
     // after the queue has updated, it will set this value to true, to prevent it updating every frame.
@@ -128,8 +129,8 @@ public class GlimpsePlayer : Window
                 // if the play order's length doesn't match, just ignore, rather than crashing or doing other weird things
                 if (playState.PlayQueue.Length > 0 && playState.PlayOrder.Length == playState.PlayQueue.Length)
                 {
-                    foreach (AudioPlayer.QueuedTrack track in playState.PlayQueue)
-                        player.QueuedTracks.Add(track);
+                    foreach (string track in playState.PlayQueue)
+                        player.QueuedTracks.Add(new AudioPlayer.QueuedTrack(track));
                     foreach (int order in playState.PlayOrder)
                         player.PlayOrder.Add(order);
 
@@ -1143,7 +1144,7 @@ public class GlimpsePlayer : Window
                     }
 
                     if (ImGui.ImageButton("ReportBug", _bugButton, ScaleVec(16), Vector4.Zero, iconsColor))
-                        Utils.OpenLink("https://github.com/aquagoose/Glimpse/issues/new?template=bug_report.md");
+                        Utils.OpenLink("https://glimpseplayer.com/reportbug");
 
                     ImGui.SetItemTooltipUnformatted(locale.GetString("Player.ReportBug"));
                     
@@ -1189,7 +1190,7 @@ public class GlimpsePlayer : Window
 
                         string currentTrackPath = Glimpse.Player.CurrentTrackPath;
                         //int songEntryHeight = (int) (25 * Scale);
-
+                        
                         ImGuiListClipperPtr clipper = ImGui.ImGuiListClipper();
                         clipper.Begin((int) _currentTracks.Count/*, songEntryHeight*/);
                         while (clipper.Step())
@@ -1214,7 +1215,13 @@ public class GlimpsePlayer : Window
                                 else
                                     trackNumber = track.TrackNumber;
 
-                                ImGui.TextUnformatted(trackNumber.ToString());
+                                // only show the disc number if there's at least one disc change.
+                                // we check for >1 as the counter records the first disc it encounters
+                                // as a disc change, so we must disregard that.
+                                if (_numDiscChanges > 1 && track.DiscNumber is uint discNumber)
+                                    ImGui.TextUnformatted($"{discNumber}–{trackNumber:00}");
+                                else
+                                    ImGui.TextUnformatted(trackNumber.ToString());
 
                                 ImGui.TableNextColumn();
 
@@ -1354,6 +1361,11 @@ public class GlimpsePlayer : Window
                                         AddPopup(new RemoveTrackPopup(path, false));
                                     if (Glimpse.Config.General.EnableFileDeletion && ImGui.Selectable(locale.GetString("Menu.DeleteFile")))
                                         AddPopup(new RemoveTrackPopup(path,true));
+                                    
+                                    ImGui.Separator();
+                                    
+                                    if (ImGui.Selectable(locale.GetString("Menu.Properties")))
+                                        AddPopup(new TrackPropertiesPopup(path));
 
                                     ImGui.EndPopup();
                                 }
@@ -1729,10 +1741,10 @@ public class GlimpsePlayer : Window
                 playerState.PlayQueue = [];
                 playerState.PlayOrder = [];
             }
-            else 
+            else
             {
                 playerState.TrackSeconds = player.ElapsedTime.TotalSeconds;
-                playerState.PlayQueue = player.QueuedTracks.ToArray();
+                playerState.PlayQueue = player.QueuedTracks.Select(track => track.Path).ToArray();
                 playerState.PlayOrder = player.PlayOrder.ToArray();
                 playerState.CurrentTrackIndex = player.CurrentTrackIndex;
             }
@@ -1740,6 +1752,8 @@ public class GlimpsePlayer : Window
             // always overwrite the player state.
             state.Player = playerState;
         }
+        else
+            state.Player = null;
         
         if (Glimpse.Config.Appearance.SaveWindowStateOnExit)
         {
@@ -1891,6 +1905,7 @@ public class GlimpsePlayer : Window
     private void ChangeAlbum(string? albumName)
     {
         _currentAlbum = albumName;
+        _numDiscChanges = 0;
         if (albumName == null)
             _currentTracks = Glimpse.Library.GetTracks();
         else
@@ -1901,6 +1916,19 @@ public class GlimpsePlayer : Window
                 {
                     if (!Glimpse.Library.TryGetTracksForAlbum(albumName, out _currentTracks))
                         goto default;
+                    
+                    // calculate the number of disc changes.
+                    // only do this in the album view. for everything else, we don't want to note the disc.
+                    uint? currentDisc = null;
+                    foreach (Track track in _currentTracks.Collection)
+                    {
+                        if (track.DiscNumber == currentDisc)
+                            continue;
+
+                        currentDisc = track.DiscNumber;
+                        _numDiscChanges++;
+                    }
+                    
                     break;
                 }
 
@@ -1929,7 +1957,6 @@ public class GlimpsePlayer : Window
                     _currentTracks = Glimpse.Library.GetTracks();
                     break;
             }
-            
         }
     }
 

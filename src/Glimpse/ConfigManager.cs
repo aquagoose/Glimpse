@@ -71,6 +71,7 @@ public class ConfigManager : IConfigManager
 
 [JsonSourceGenerationOptions(WriteIndented = true, IncludeFields = true, ReadCommentHandling = JsonCommentHandling.Skip)]
 [JsonSerializable(typeof(GlimpseConfig))]
+[JsonSerializable(typeof(StateConfig))]
 [JsonSerializable(typeof(Locale))]
 [JsonSerializable(typeof(Locale.AvailableLocale))]
 [JsonSerializable(typeof(Locale.LocaleSet))]
