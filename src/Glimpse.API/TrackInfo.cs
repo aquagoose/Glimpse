@@ -2,24 +2,31 @@
 
 public class TrackInfo
 {
-    public readonly uint? TrackNumber;
+    public uint? TrackNumber;
     
-    public readonly string? Title;
+    public string? Title;
 
-    public readonly string? Artist;
+    public string? Artist;
 
-    public readonly string? Album;
+    public string? Album;
 
-    public readonly TimeSpan? Length;
+    public TimeSpan? Length;
 
-    public readonly string? Genre;
+    public string? Genre;
 
-    public readonly string? AlbumArtist;
+    public string? AlbumArtist;
+    
+    public uint? TotalTracks;
 
-    public readonly Image? AlbumArt;
+    public uint? DiscNumber;
 
-    public TrackInfo(uint? trackNumber, string? title, string? artist, string? album, TimeSpan? length, string? genre,
-        string? albumArtist, Image? albumArt)
+    public uint? TotalDiscs;
+
+    public Image? AlbumArt;
+
+    public TrackInfo(uint? trackNumber = null, string? title = null, string? artist = null, string? album = null,
+        TimeSpan? length = null, string? genre = null, string? albumArtist = null, uint? totalTracks = null,
+        uint? discNumber = null, uint? totalDiscs = null, Image? albumArt = null)
     {
         TrackNumber = trackNumber;
         Title = title;
@@ -28,6 +35,9 @@ public class TrackInfo
         Length = length;
         Genre = genre;
         AlbumArtist = albumArtist;
+        TotalTracks = totalTracks;
+        DiscNumber = discNumber;
+        TotalDiscs = totalDiscs;
         AlbumArt = albumArt;
     }
 

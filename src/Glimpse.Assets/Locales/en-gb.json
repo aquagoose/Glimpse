@@ -44,6 +44,7 @@
         "Menu.RemoveFromFavorites": "Remove from Favourites",
         "Menu.ClearFavorites": "Clear Favourites...",
         "Menu.AddToPlaylist": "Add to Playlist",
+        "Menu.RemoveFromPlaylist": "Remove from Playlist",
         "Menu.RemoveFromLibrary": "Remove From Library...",
         "Menu.RemoveFromQueue": "Remove from Queue",
         "Menu.ShowInExplorer": "Show File in {0}",
@@ -78,11 +79,14 @@
         "Button.Create": "Create",
         "Button.Next": "Next",
         "Button.Previous": "Previous",
+        "Button.Skip": "Skip",
         "Checkbox.Enabled": "Enabled",
         
         "Popup.Settings.Name": "Settings",
         "Popup.Settings.Tab.General": "General",
         "Popup.Settings.Tab.General.Language":  "Language",
+        "Popup.Settings.Tab.General.SavePlayerStateOnExit": "Save playback state on exit (EXPERIMENTAL)",
+        "Popup.Settings.Tab.General.SavePlayerStateOnExit.Tooltip": "!!! EXPERIMENTAL FEATURE: MAY HAVE BUGS OR CRASHES !!!\nSaves the playback state such as the current track, play queue, and shuffle selection,\nwhen Glimpse is closed.",
         "Popup.Settings.Tab.General.EnableDeleteFile": "Enable \"delete file\" context menu item",
         "Popup.Settings.Tab.General.EnableDeleteFile.Tooltip": "Enables the \"delete file\" context menu item, allowing files to be permanently deleted from your computer.",
         "Popup.Settings.Tab.General.CheckForUpdates": "Check for updates on startup",
@@ -141,8 +145,8 @@
         "Popup.Remove.Menu.DeleteAlbumWarning": "PERMANENTLY DELETE {0} and ALL SONGS from your computer?\nNOTE: This will NOT delete the Album's folder(s) from your computer.",
         "Popup.Remove.DeleteTrackWarning": "PERMANENTLY DELETE {0} from your computer?",
         
-        "Popup.FileNotFound.Name": "File Not Found",
-        "Popup.FileNotFound.Text": "The track \"{0}\" can't be played.\nThis could be because the track's file has been moved or deleted.",
+        "Popup.FileNotFound.Name": "Can't Play",
+        "Popup.FileNotFound.Text": "The track \"{0}\" can't be played.\nThis could be because the track's file has been moved or deleted,\nor the file may be an unsupported format.",
         
         "Popup.PluginInstalled.Name": "Plugin Installed",
         "Popup.PluginInstalled.Text": "Plugin \"{0}\" installed! Go to the settings to enable it.",
@@ -181,13 +185,22 @@
         
         "Popup.ClearFavorites.Name": "Clear Favourites?",
         "Popup.ClearPlaylist.Text": "Clear the favourites playlist?",
+        
+        "Popup.UpdateAvailable.Name": "Update Available",
+        "Popup.UpdateAvailable.Text": "Glimpse {0} is available!\nCurrent version: {1}\n\nWould you like to download it?",
+        "Popup.UpdateAvailable.YesButtonTooltip": "Opens {0}",
+        "Popup.UpdateAvailable.SkipButtonTooltip": "Skips this version",
 
         "Widget.ManageLibrary.AddFolders.Tooltip": "Add Folders to Library",
         "Widget.ManageLibrary.RemoveSelectedFolder.Tooltip": "Remove selected folder from library",
         "Widget.ManageLibrary.RefreshButton.Tooltip": "Refresh",
-        "Widget.ManageLibrary.RemoveAllButton": "Remove All",
+        "Widget.ManageLibrary.RemoveAllPopup": "Remove All?",
+        "Widget.ManageLibrary.RemoveAllPopup.Tooltip": "Remove ALL folders from your library?",
         "Widget.ManageLibrary.RemoveAllButton.Tooltip": "Remove ALL folders from your library",
         "Widget.ManageLibrary.PathNotFound": "Path could not be found. Was it moved/deleted?",
+        "Widget.ManageLibrary.Menu.RemoveFromLibrary": "Remove from Library",
+        "Widget.ManageLibrary.Menu.ExcludeFromLibrary": "Exclude from Library",
+        "Widget.ManageLibrary.Menu.IncludeInLibrary": "Include in Library",
         
         "Setting.Library.RefreshLibraryOnStartup": "Refresh on Launch",
         "Setting.Library.RefreshLibraryOnStartup.Tooltip": "Refresh the music library when Glimpse is launched.",

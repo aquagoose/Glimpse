@@ -107,6 +107,28 @@ public abstract unsafe class Window : IDisposable
             }
         }
     }
+    
+    public Size MinSize
+    {
+        get
+        {
+            int w, h;
+            SDL.GetWindowMinimumSize(_window, &w, &h);
+            return new Size(w, h);
+        }
+        set => SDL.SetWindowMinimumSize(_window, value.Width, value.Height);
+    }
+    
+    public Size MaxSize
+    {
+        get
+        {
+            int w, h;
+            SDL.GetWindowMaximumSize(_window, &w, &h);
+            return new Size(w, h);
+        }
+        set => SDL.SetWindowMaximumSize(_window, value.Width, value.Height);
+    }
 
     public Size FramebufferSize
     {
@@ -144,6 +166,8 @@ public abstract unsafe class Window : IDisposable
         }
     }
 
+    public bool IsFocused => (SDL.GetWindowFlags(_window) & SDL.WindowFlags.InputFocus) != 0;
+
     public float Scale => _scale;
 
     public float PixelDensity => _pixelDensity;
@@ -167,6 +191,11 @@ public abstract unsafe class Window : IDisposable
         popup.Scale = _scale;
         popup.Open();
         _popups.Add(popup);
+    }
+
+    public bool IsPopupOpen<T>() where T : Popup
+    {
+        return _popups.Count(popup => popup.GetType() == typeof(T)) > 0;
     }
 
     protected virtual void OnScaleChanged() { }
@@ -304,7 +333,7 @@ public abstract unsafe class Window : IDisposable
     internal void UpdateWindow(float dt)
     {
         ImGui.SetCurrentContext(Renderer.ImGui.ImGuiContext);
-        ImGui.GetIO().DeltaTime = 1 / 60.0f;
+        ImGui.GetIO().DeltaTime = dt;
         ImGui.NewFrame();
 
         Update(dt);

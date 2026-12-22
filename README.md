@@ -10,11 +10,12 @@ The free & extensible cross-platform music player.
 ## Features
 
 ### Audio Playback
-Glimpse supports 4 major audio formats:
+Glimpse supports 5 major audio formats:
 - MP3
 - FLAC
 - WAV
 - Ogg Vorbis
+- Opus
 
 With plans to support more.
 
@@ -27,7 +28,7 @@ Glimpse runs on all 3 major desktop OSes:
   - Does not yet have integration with the system media controls
 
 ### Extensible
-Glimpse can be easily extended with plugins written in C# using the official API.
+Glimpse can be easily extended with plugins written in C# using the [official API](https://www.nuget.org/packages/GlimpsePlayer.API/).
 
 ### Free and Offline
 Glimpse is, and will always be, completely free to use, with no premium features. 

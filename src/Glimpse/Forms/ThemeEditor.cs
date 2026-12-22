@@ -1,5 +1,6 @@
 using System.Runtime.InteropServices;
 using System.Text.Json;
+using Glimpse.API;
 using Hexa.NET.ImGui;
 using piko.SDL3;
 
@@ -36,6 +37,7 @@ public class ThemeEditor : Popup
             ImGui.BeginChild("ThemeColors", ScaleVec(0, 500));
             
             ImGui.ColorEdit4("Text", ref scheme.Text, "Text color.");
+            ImGui.ColorEdit4("Sub Text", ref scheme.SubText, "Sub-text, such as the text in the queue.");
             
             ImGui.ColorEdit4("Main Background", ref scheme.MainBackground, "The main Glimpse background color.");
             
@@ -125,7 +127,7 @@ public class ThemeEditor : Popup
         while (*files != null)
         {
             string path = new string(*files);
-            Glimpse.Logger.Log($"Saving theme to \"{path}\"");
+            Glimpse.Logger.Log(LogSeverity.Debug, $"Saving theme to \"{path}\"");
             _theme = _workingTheme;
             File.WriteAllText(path, JsonSerializer.Serialize(_theme, ConfigManager.GetDefaultSerializerOptions()));
             

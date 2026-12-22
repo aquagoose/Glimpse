@@ -16,11 +16,11 @@ public class ManageLibraryWidget : IDisposable
     private readonly SDL.DialogFileCallback _folderCallback;
     
     private Image _plus = null!;
-    private Image _minus = null!;
     private Image _refresh = null!;
+    private Image _trashbin = null!;
     
     private bool _needsRefresh;
-    private string? _selectedLibrary;
+    private MessageBoxPopup? _messageBox;
     
     public List<LibraryDirectory> LibraryPaths = null!;
 
@@ -32,9 +32,9 @@ public class ManageLibraryWidget : IDisposable
         
         _folderCallback = FolderCallback;
         
-        _plus = _renderer.CreateImage("asset://Icons.Plus.png");
-        _minus = _renderer.CreateImage("asset://Icons.Minus.png");
+        _plus = _renderer.CreateImage("asset://Icons.AddFolder.png");
         _refresh = _renderer.CreateImage("asset://Icons.Update.png");
+        _trashbin = _renderer.CreateImage("asset://Icons.Trash.png");
 
         LibraryPaths = [];
         _needsRefresh = true;
@@ -50,7 +50,7 @@ public class ManageLibraryWidget : IDisposable
         if (ImGui.BeginListBox("##Libraries", _popup.ScaleVec(375, 415)))
         {
             foreach (LibraryDirectory dir in LibraryPaths)
-                dir.Update(_glimpse.Library, ref _selectedLibrary, locale);
+                dir.Update(_glimpse.Library, ref _needsRefresh, true, locale);
             
             ImGui.EndListBox();
         }
@@ -68,30 +68,40 @@ public class ManageLibraryWidget : IDisposable
                 SDL.ShowOpenFolderDialog(_folderCallback, 0, _glimpse.MainWindow.Handle, defaultLocation, true);
             }
             ImGui.SetItemTooltipUnformatted(locale.GetString("Widget.ManageLibrary.AddFolders.Tooltip"));
-            ImGui.SameLine();
             
-            ImGui.BeginDisabled(_selectedLibrary == null);
-            if (ImGui.ImageButton("Remove", _minus, _popup.ScaleVec(16)))
-            {
-                _glimpse.Library.RemoveLibaryPath(_selectedLibrary);
-                _selectedLibrary = null;
-                _needsRefresh = true;
-            }
-            ImGui.EndDisabled();
-            
-            ImGui.SetItemTooltipUnformatted(locale.GetString("Widget.ManageLibrary.RemoveSelectedFolder.Tooltip"));
             ImGui.SameLine();
 
             if (ImGui.ImageButton("Refresh", _refresh, _popup.ScaleVec(16)))
                 _needsRefresh = true;
             ImGui.SetItemTooltipUnformatted(locale.GetString("Widget.ManageLibrary.RefreshButton.Tooltip"));
 
-            ImGui.Separator();
+            ImGui.SameLine();
 
-            // todo this should have a confirmation ??????????
-            if (ImGui.Button(locale.GetString("Widget.ManageLibrary.RemoveAllButton")))
-                _glimpse.Library.RemoveAllLibraryPaths();
+            if (ImGui.ImageButton("RemoveAll", _trashbin, _popup.ScaleVec(16)))
+            {
+                _messageBox = new MessageBoxPopup(MessageBoxPopup.Buttons.YesNo,
+                    locale.GetString("Widget.ManageLibrary.RemoveAllPopup"),
+                    locale.GetString("Widget.ManageLibrary.RemoveAllPopup.Tooltip"),
+                    () =>
+                    {
+                        _glimpse.Library.RemoveAllLibraryPaths();
+                    }, alwaysShowOnTop: true);
+
+                _messageBox.Glimpse = _glimpse;
+                _messageBox.Renderer = _renderer;
+                _messageBox.Scale = _popup.Scale;
+            }
+
+            if (_messageBox != null)
+            {
+                _messageBox.UpdatePopup(1.0f);
+                if (_messageBox.IsRemoved)
+                    _messageBox = null;
+            }
+
             ImGui.SetItemTooltipUnformatted(locale.GetString("Widget.ManageLibrary.RemoveAllButton.Tooltip"));
+            
+            ImGui.Separator();
             
             ImGui.Checkbox(locale.GetString("Setting.Library.RefreshLibraryOnStartup"), ref _glimpse.Config.Library.RefreshLibraryOnStartup);
             ImGui.SetItemTooltipUnformatted(locale.GetString("Setting.Library.RefreshLibraryOnStartup.Tooltip"));
@@ -164,7 +174,7 @@ public class ManageLibraryWidget : IDisposable
         }
 
         // todo can we just make the locale static or something this is horrible and i hate needing to pass it everywhere
-        public unsafe void Update(MusicLibrary library, ref string selectedDirectory, Locale locale)
+        public unsafe void Update(MusicLibrary library, ref bool needsRefresh, bool parentEnabled, Locale locale)
         {
             if (SubDirectories == null && _exists)
             {
@@ -177,11 +187,8 @@ public class ManageLibraryWidget : IDisposable
                     };
                     foreach (string directory in Directory.GetDirectories(Path, "*", options))
                     {
-                        bool enabled = true;
                         // TODO: Expose the hash set.
-                        if (library.ExcludedDirectories.Contains(directory))
-                            enabled = false;
-
+                        bool enabled = !library.ExcludedDirectories.Contains(directory);
                         SubDirectories.Add(directory, new LibraryDirectory(directory, false, enabled));
                     }
                 }
@@ -194,37 +201,54 @@ public class ManageLibraryWidget : IDisposable
             if (!_exists)
             {
                 ImGui.PushStyleColor(ImGuiCol.Text, new Vector4(1.0f, 0.0f, 0.0f, 1.0f));
-                ImGui.TreeNodeEx(pathName,
-                    ImGuiTreeNodeFlags.Leaf | ImGuiTreeNodeFlags.NoTreePushOnOpen |
-                    (Path == selectedDirectory ? ImGuiTreeNodeFlags.Selected : 0));
-                if (ImGui.IsItemClicked())
-                    selectedDirectory = Path;
+                ImGui.TreeNodeEx(pathName, ImGuiTreeNodeFlags.Leaf | ImGuiTreeNodeFlags.NoTreePushOnOpen);
 
                 ImGui.PopStyleColor();
                 ImGui.SetItemTooltipUnformatted(locale.GetString("Widget.ManageLibrary.PathNotFound"));
                 return;
             }
+            
+            // if this node isn't enabled, disable all child nodes.
+            // otherwise, pass through the current value
+            // this ensures that all child nodes of any disabled node will also be disabled.
+            bool shouldEnable = !Enabled ? false : parentEnabled;
 
-            if (!Enabled)
+            if (!shouldEnable)
                 ImGui.PushStyleColor(ImGuiCol.Text, *ImGui.GetStyleColorVec4(ImGuiCol.TextDisabled));
             
-            ImGuiTreeNodeFlags flags = ImGuiTreeNodeFlags.OpenOnArrow | ImGuiTreeNodeFlags.OpenOnDoubleClick | ImGuiTreeNodeFlags.DrawLinesFull;
-            if (Path == selectedDirectory)
-                flags |= ImGuiTreeNodeFlags.Selected;
+            ImGuiTreeNodeFlags flags = ImGuiTreeNodeFlags.OpenOnArrow | ImGuiTreeNodeFlags.OpenOnDoubleClick | ImGuiTreeNodeFlags.DrawLinesFull | ImGuiTreeNodeFlags.LabelSpanAllColumns;
             
             bool treeNodeOpened = ImGui.TreeNodeEx(pathName, flags);
-            if (ImGui.IsItemClicked())
-                selectedDirectory = Path;
+            
+            if (!shouldEnable)
+                ImGui.PopStyleColor();
+            
+            if (parentEnabled && ImGui.BeginPopupContextItem())
+            {
+                if (Enabled)
+                {
+                    if (ImGui.Selectable(locale.GetString(IsBaseDir ? "Widget.ManageLibrary.Menu.RemoveFromLibrary" : "Widget.ManageLibrary.Menu.ExcludeFromLibrary")))
+                    {
+                        library.RemoveLibaryPath(Path);
+                        needsRefresh = true;
+                    }
+                }
+                else if (ImGui.Selectable(locale.GetString("Widget.ManageLibrary.Menu.IncludeInLibrary")))
+                {
+                    library.AddLibraryPath(Path);
+                    needsRefresh = true;
+                }
+
+                ImGui.EndMenu();
+            }
+            
             if (treeNodeOpened)
             {
                 foreach ((_, LibraryDirectory directory) in SubDirectories)
-                    directory.Update(library, ref selectedDirectory, locale);
+                    directory.Update(library, ref needsRefresh, shouldEnable, locale);
                 
                 ImGui.TreePop();
             }
-
-            if (!Enabled)
-                ImGui.PopStyleColor();
         }
     }
 }

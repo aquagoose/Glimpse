@@ -41,6 +41,7 @@ public record struct Theme
             scheme = DarkColors.Value;
         
         colors[(int) ImGuiCol.Text] = scheme.Text;
+        colors[(int) ImGuiCol.TextDisabled] = scheme.SubText;
         colors[(int) ImGuiCol.WindowBg] = scheme.MainBackground;
         colors[(int) ImGuiCol.PopupBg] = scheme.PopupBackground;
         colors[(int) ImGuiCol.FrameBg] = scheme.Container;
@@ -76,6 +77,7 @@ public record struct Theme
     {
         ColorScheme scheme = new ColorScheme();
         scheme.Text = colors[(int) ImGuiCol.Text];
+        scheme.SubText = colors[(int) ImGuiCol.TextDisabled];
         scheme.MainBackground = colors[(int) ImGuiCol.WindowBg];
         scheme.PopupBackground = colors[(int) ImGuiCol.PopupBg];
         scheme.Container = colors[(int) ImGuiCol.FrameBg];
@@ -146,6 +148,12 @@ public record struct Theme
         /// </summary>
         [JsonConverter(typeof(HexColorConverter))]
         public Vector4 Text;
+
+        /// <summary>
+        /// Sub-text, such as the text in the queue.
+        /// </summary>
+        [JsonConverter(typeof(HexColorConverter))]
+        public Vector4 SubText;
         
         /// <summary>
         /// The main Glimpse background color.

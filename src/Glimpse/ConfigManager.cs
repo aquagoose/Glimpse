@@ -29,9 +29,18 @@ public class ConfigManager : IConfigManager
         }
 
         string json = File.ReadAllText(fullPath);
-        
-        config = JsonSerializer.Deserialize<T>(json, GetDefaultSerializerOptions());
-        
+
+        try
+        {
+            config = JsonSerializer.Deserialize<T>(json, GetDefaultSerializerOptions());
+        }
+        catch (JsonException e)
+        {
+            _logger.Log(LogSeverity.Error, $"Failed to load JSON: {e}");
+            config = default;
+            return false;
+        }
+
         _logger.Log("    ... loaded.");
 
         return config != null;
@@ -62,6 +71,7 @@ public class ConfigManager : IConfigManager
 
 [JsonSourceGenerationOptions(WriteIndented = true, IncludeFields = true, ReadCommentHandling = JsonCommentHandling.Skip)]
 [JsonSerializable(typeof(GlimpseConfig))]
+[JsonSerializable(typeof(StateConfig))]
 [JsonSerializable(typeof(Locale))]
 [JsonSerializable(typeof(Locale.AvailableLocale))]
 [JsonSerializable(typeof(Locale.LocaleSet))]

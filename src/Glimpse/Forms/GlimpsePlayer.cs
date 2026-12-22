@@ -36,12 +36,15 @@ public class GlimpsePlayer : Window
 
     private SemVer _newVersion;
     private string? _newVersionURL;
+    private bool _hasShownNewVersionPopup;
+    private bool _hasSkippedNewVersion;
     private float _newVersionBlinker;
     
     private string? _currentAlbum;
     private AlbumView _currentView;
     private SizedCollection<Track> _currentTracks;
     private SizedCollection<string> _albums;
+    private uint _numDiscChanges;
 
     // set this value to false, to update the play queue tab.
     // after the queue has updated, it will set this value to true, to prevent it updating every frame.
@@ -56,6 +59,7 @@ public class GlimpsePlayer : Window
     private double? _seekPosition;
     private int _currentRowHover;
     private int _currentRatingHover;
+    private bool _isShowingRemainingTime;
 
     private float _indexingProgress;
 
@@ -83,6 +87,10 @@ public class GlimpsePlayer : Window
 
     private Timer _playCountTimer;
     private bool _hasIncrementedPlayCount;
+
+    private TextScrollState _titleScroll;
+    private TextScrollState _artistScroll;
+    private TextScrollState _albumScroll;
     
     public GlimpsePlayer()
     {
@@ -105,9 +113,37 @@ public class GlimpsePlayer : Window
     {
         if (Glimpse.ConfigManager.TryGetConfig(StateConfig.ConfigName, out StateConfig state))
         {
-            Position = state.Position;
-            Size = state.Size;
-            Maximized = state.Maximized;
+            if (state.Window is WindowState winState)
+            {
+                Position = winState.Position;
+                Size = winState.Size;
+                Maximized = winState.Maximized;
+            }
+
+            if (state.Player is PlayerState playState)
+            {
+                AudioPlayer player = Glimpse.Player;
+                player.Shuffle = playState.Shuffle;
+                player.Repeat = playState.Repeat;
+
+                // if the play order's length doesn't match, just ignore, rather than crashing or doing other weird things
+                if (playState.PlayQueue.Length > 0 && playState.PlayOrder.Length == playState.PlayQueue.Length)
+                {
+                    foreach (string track in playState.PlayQueue)
+                        player.QueuedTracks.Add(new AudioPlayer.QueuedTrack(track));
+                    foreach (int order in playState.PlayOrder)
+                        player.PlayOrder.Add(order);
+
+                    // bleeghh. i should probably expose the ability to set this.
+                    if (player.Play(playState.CurrentTrackIndex))
+                    {
+                        player.Pause();
+
+                        if (playState.TrackSeconds > 0)
+                            player.Seek(playState.TrackSeconds);
+                    }
+                }
+            }
         }
 
         _playButton = Renderer.CreateImage("asset://Icons.PlayButton.png");
@@ -207,7 +243,7 @@ public class GlimpsePlayer : Window
             catch (Exception e)
             {
                 _albumArt = null;
-                Glimpse.Logger.Log($"Failed to load album art: {e}");
+                Glimpse.Logger.Log(LogSeverity.Error, $"Failed to load album art: {e}");
             }
 
             _newAlbumArt = null;
@@ -309,6 +345,18 @@ public class GlimpsePlayer : Window
         bool switchToQueueView = false;
         AlbumView? switchView = null;
         
+        bool updateAvailable = _newVersionURL != null;
+        if (updateAvailable && !_hasShownNewVersionPopup)
+        {
+            _hasShownNewVersionPopup = true;
+            // check the skip version file.
+            string skipVersionPath = UpdateAvailablePopup.SkipVersionPath;
+            if (File.Exists(skipVersionPath) && File.ReadAllText(skipVersionPath) == _newVersion.ToString())
+                _hasSkippedNewVersion = true;
+            else
+                AddPopup(new UpdateAvailablePopup(_newVersion, _newVersionURL!, () => _hasSkippedNewVersion = true));
+        }
+
         #region Transport Dock
         
         if (ImGui.Begin("Transport", ImGuiWindowFlags.NoResize))
@@ -359,6 +407,18 @@ public class GlimpsePlayer : Window
                     _restoreSize = new Size(470, 122);
                     
                 _miniplayer = !_miniplayer;
+
+                if (_miniplayer)
+                {
+                    MinSize = new Size(0, 122);
+                    MaxSize = new Size(0, 122);
+                }
+                else
+                {
+                    MinSize = Size.Empty;
+                    MaxSize = Size.Empty;
+                }
+                
                 Size = _restoreSize;
                 _restoreSize = windowSize;
                 RefreshLayout();
@@ -368,7 +428,25 @@ public class GlimpsePlayer : Window
 
             ImGui.BeginChild("MainView");
             {
-                ImGui.BeginChild("TrackInfo", ImGuiChildFlags.AutoResizeX | ImGuiChildFlags.AutoResizeY);
+                float miniplayerScale = _miniplayer ? 0.75f : 1.0f;
+                
+                Vector2 iconSize = new Vector2(32) * Scale * miniplayerScale;
+                // miniplayer moves the heart next to the shuffle/repeat icons, and removes the stop button,
+                // so reduce the icon count by 2.
+                int numIcons = _miniplayer ? 3 : 5;
+                float spacing = ImGui.GetStyle().ItemSpacing.X * miniplayerScale;
+                float padding = ImGui.GetStyle().FramePadding.X * miniplayerScale;
+                float totalButtonsWidth = (iconSize.X + spacing + padding) * numIcons;
+
+                Vector2 trackInfoSize;
+
+                if (_miniplayer)
+                    trackInfoSize = new Vector2(ImGui.GetWindowSize().X - ImGui.GetCursorScreenPos().X - (int) (10 * Scale), 0);
+                else
+                    trackInfoSize = new Vector2((ImGui.GetWindowSize().X - ImGui.GetCursorScreenPos().X) / 2 - totalButtonsWidth / 2, 0);
+                trackInfoSize.X = float.Max(trackInfoSize.X, 10);
+                
+                ImGui.BeginChild("TrackInfo", trackInfoSize, ImGuiChildFlags.AutoResizeX | ImGuiChildFlags.AutoResizeY);
                 {
                     if (player.TrackState == TrackState.Stopped)
                     {
@@ -378,16 +456,20 @@ public class GlimpsePlayer : Window
                     }
                     else
                     {
+                        string trackText = player.CurrentTrack?.Title ?? locale.GetString("UnknownTrack");
+                        string artistText = player.CurrentTrack?.Artist ?? locale.GetString("UnknownArtist");
+                        string albumText = player.CurrentTrack?.Album ?? locale.GetString("UnknownAlbum");
+                        
                         // TODO: Scroll to the selected track & album/artist
-                        if (ImGui.TextButton(player.CurrentTrack?.Title ?? locale.GetString("UnknownTrack")) &&
-                            player.CurrentTrack?.Album != null)
+                        SetupOffset(trackText, ref _titleScroll, trackInfoSize.X, dt);
+                        if (ImGui.TextButton(trackText) && player.CurrentTrack?.Album != null)
                         {
                             switchToQueueView = true;
                         }
                         ImGui.SetItemTooltipUnformatted(locale.GetString("Tooltip.GoToQueue"));
-
-                        if (ImGui.TextButton(player.CurrentTrack?.Artist ?? locale.GetString("UnknownArtist")) &&
-                            player.CurrentTrack?.Artist != null)
+                        
+                        SetupOffset(artistText, ref _artistScroll, trackInfoSize.X, dt);
+                        if (ImGui.TextButton(artistText) && player.CurrentTrack?.Artist != null)
                         {
                             switchToTrackList = true;
                             switchView = AlbumView.Artists;
@@ -396,8 +478,8 @@ public class GlimpsePlayer : Window
                         }
                         ImGui.SetItemTooltipUnformatted(locale.GetString("Tooltip.GoToArtist"));
 
-                        if (ImGui.TextButton(player.CurrentTrack?.Album ?? locale.GetString("UnknownAlbum")) &&
-                            player.CurrentTrack?.Album != null)
+                        SetupOffset(albumText, ref _albumScroll, trackInfoSize.X, dt);
+                        if (ImGui.TextButton(albumText) && player.CurrentTrack?.Album != null)
                         {
                             switchToTrackList = true;
                             switchView = AlbumView.Albums;
@@ -411,29 +493,8 @@ public class GlimpsePlayer : Window
                 }
 
                 ImGui.SameLine();
-
-                float miniplayerScale = _miniplayer ? 0.75f : 1.0f;
-                
-                Vector2 iconSize = new Vector2(32) * Scale * miniplayerScale;
-                // there are 5 icons but 4 makes it centered. no i don't know why!
-                // miniplayer moves the heart next to the shuffle/repeat icons, so we reduce the icon count by 1.
-                int numIcons = _miniplayer ? 3 : 4;
-                float spacing = ImGui.GetStyle().ItemSpacing.X * miniplayerScale;
-                float padding = ImGui.GetStyle().FramePadding.X * miniplayerScale;
-                float totalButtonsWidth = (iconSize.X + spacing + padding) * numIcons;
-
-                Vector2 centerPos;
-                if (_miniplayer)
-                {
-                    centerPos = new Vector2(winSize.X - totalButtonsWidth - 15, ImGui.GetCursorScreenPos().Y + (int) (40 * Scale));
-                }
-                else
-                {
-                    centerPos = new Vector2(winSize.X / 2 - totalButtonsWidth / 2, ImGui.GetCursorScreenPos().Y + (int) (10 * Scale));
-                }
-
-                ImGui.SetCursorScreenPos(centerPos);
-
+                    
+                ImGui.SetCursorPosY(_miniplayer ? (int) (40 * Scale) : (int) (10 * Scale));
                 ImGui.BeginChild("TransportControls", ImGuiChildFlags.AutoResizeX | ImGuiChildFlags.AutoResizeY);
                 {
                     //Vector2 centerPos = new Vector2(Size.Width / 2, ImGui.GetCursorScreenPos().Y);
@@ -621,15 +682,21 @@ public class GlimpsePlayer : Window
 
                     double position = _seekPosition ?? player.ElapsedTime.TotalSeconds;
                     double length = player.TrackLength.TotalSeconds;
-                    
-                    string elapsedText = Utils.FormatTimespan(player.ElapsedTime);
+
+                    string elapsedText;
+                    if (_isShowingRemainingTime)
+                        elapsedText = $"–{Utils.FormatTimespan(player.TrackLength - player.ElapsedTime, length > 3600)}";
+                    else
+                        elapsedText = Utils.FormatTimespan(player.ElapsedTime, length > 3600);
                     string lengthText = Utils.FormatTimespan(player.TrackLength);
 
                     Vector2 elapsedTextSize = ImGui.CalcTextSize(elapsedText);
                     Vector2 lengthTextSize = ImGui.CalcTextSize(lengthText);
 
                     ImGui.SetCursorPosY(cursorPosY + align);
-                    ImGui.TextUnformatted(elapsedText);
+                    if (ImGui.TextButton(elapsedText))
+                        _isShowingRemainingTime = !_isShowingRemainingTime;
+                    //ImGui.TextUnformatted(elapsedText);
                     ImGui.SameLine();
                     
                     // TODO: Realllly need to work out a better way of working out positions rather than randomly
@@ -778,7 +845,7 @@ public class GlimpsePlayer : Window
 
                 // make this a common function as the Favorites playlist is separate from the other buttons yet requires
                 // *most of* the same context menu functionality
-                void ShowAlbumEntrySharedContextMenu(string albumName)
+                void ShowAlbumEntrySharedContextMenu(string? albumName)
                 {
                     if (ImGui.Selectable(locale.GetString("Menu.PlayAll")))
                     {
@@ -885,6 +952,12 @@ public class GlimpsePlayer : Window
                             {
                                 ChangeAlbum(null);
                                 switchToTrackList = true;
+                            }
+
+                            if (ImGui.BeginPopupContextItem())
+                            {
+                                ShowAlbumEntrySharedContextMenu(null);
+                                ImGui.EndMenu();
                             }
 
                             break;
@@ -1001,8 +1074,6 @@ public class GlimpsePlayer : Window
                 Vector2 currentCursorPos = ImGui.GetCursorPos();
                 Vector2 contentRegion = ImGui.GetContentRegionAvail();
 
-                bool updateAvailable = _newVersionURL != null;
-
                 int numButtons = updateAvailable ? 4 : 3;
                 numButtons += _customButtons.Count;
                 if (Glimpse.Library.IsIndexing)
@@ -1052,10 +1123,15 @@ public class GlimpsePlayer : Window
                     {
                         Vector4 buttonColor = *ImGui.GetStyleColorVec4(ImGuiCol.Button);
                         Vector4 highlightColor = new Vector4(1, 0, 0, 1);
-                        float amount = (float.Sin(_newVersionBlinker) + 1) / 2;
+                        float amount;
+                        if (_hasSkippedNewVersion)
+                            amount = 0;
+                        else
+                            amount = (float.Sin(_newVersionBlinker) + 1) / 2;
                         
                         ImGui.PushStyleColor(ImGuiCol.Button, Vector4.Lerp(buttonColor, highlightColor, amount));
-                        if (ImGui.ImageButton("Update", _updateButton, ScaleVec(16), Vector4.Zero, iconsColor)) Utils.OpenLink(_newVersionURL);
+                        if (ImGui.ImageButton("Update", _updateButton, ScaleVec(16), Vector4.Zero, iconsColor))
+                            AddPopup(new UpdateAvailablePopup(_newVersion, _newVersionURL!, () => _hasSkippedNewVersion = true));
                         
                         ImGui.SetItemTooltipUnformatted(locale.GetString("Player.UpdateAvailable", _newVersion));
                         
@@ -1068,7 +1144,7 @@ public class GlimpsePlayer : Window
                     }
 
                     if (ImGui.ImageButton("ReportBug", _bugButton, ScaleVec(16), Vector4.Zero, iconsColor))
-                        Utils.OpenLink("https://github.com/aquagoose/Glimpse/issues/new?template=bug_report.md");
+                        Utils.OpenLink("https://glimpseplayer.com/reportbug");
 
                     ImGui.SetItemTooltipUnformatted(locale.GetString("Player.ReportBug"));
                     
@@ -1114,7 +1190,7 @@ public class GlimpsePlayer : Window
 
                         string currentTrackPath = Glimpse.Player.CurrentTrackPath;
                         //int songEntryHeight = (int) (25 * Scale);
-
+                        
                         ImGuiListClipperPtr clipper = ImGui.ImGuiListClipper();
                         clipper.Begin((int) _currentTracks.Count/*, songEntryHeight*/);
                         while (clipper.Step())
@@ -1133,11 +1209,19 @@ public class GlimpsePlayer : Window
                                 // special case for playlists
                                 // instead of displaying the track number in the album, playlists use a continuously
                                 // incrementing number to show the track index.
-                                uint trackNumber = (uint) song + 1;
-                                if (_currentView != AlbumView.Playlists && track.TrackNumber is uint trkNum)
-                                    trackNumber = trkNum;
+                                uint? trackNumber;
+                                if (_currentView == AlbumView.Playlists)
+                                    trackNumber = (uint) song + 1;
+                                else
+                                    trackNumber = track.TrackNumber;
 
-                                ImGui.TextUnformatted(trackNumber.ToString());
+                                // only show the disc number if there's at least one disc change.
+                                // we check for >1 as the counter records the first disc it encounters
+                                // as a disc change, so we must disregard that.
+                                if (_numDiscChanges > 1 && track.DiscNumber is uint discNumber)
+                                    ImGui.TextUnformatted($"{discNumber}–{trackNumber:00}");
+                                else
+                                    ImGui.TextUnformatted(trackNumber.ToString());
 
                                 ImGui.TableNextColumn();
 
@@ -1200,6 +1284,8 @@ public class GlimpsePlayer : Window
                                                 locale.GetString("Button.Create"), name => CreatePlaylist(name, path)));
                                         }
 
+                                        // loads the playlists from the library, if they haven't been loaded.
+                                        // we do this to stop it from loading the playlists every frame.
                                         if (_playlists is not Dictionary<string, Playlist> playlists)
                                         {
                                             playlists = Glimpse.Library.GetPlaylists().ToDictionary(playlist => playlist.Name);
@@ -1234,6 +1320,22 @@ public class GlimpsePlayer : Window
                                         ImGui.EndMenu();
                                     }
 
+                                    if (_currentView == AlbumView.Playlists && _currentAlbum != IMusicLibrary.FavoritesPlaylistName)
+                                    {
+                                        if (ImGui.Selectable(locale.GetString("Remove from Playlist")))
+                                        {
+                                            if (Glimpse.Library.TryGetPlaylist(_currentAlbum, out Playlist? playlist))
+                                            {
+                                                playlist.Tracks.Remove(path);
+                                                Glimpse.Library.UpdatePlaylist(playlist);
+                                                // refresh and show the change if the current view is the playlist the
+                                                // song was added to/removed from
+                                                if (_currentView == AlbumView.Playlists)
+                                                    ChangeAlbum(_currentAlbum);
+                                            }
+                                        }
+                                    }
+
                                     if (_customTrackContextMenuItems.Count > 0)
                                     {
                                         ImGui.Separator();
@@ -1250,10 +1352,20 @@ public class GlimpsePlayer : Window
 
                                     if (ImGui.Selectable(locale.GetString("Menu.ShowInExplorer", Glimpse.Platform.FileManagerName)))
                                         Glimpse.Platform.OpenFileInExplorer(path);
-                                    if (ImGui.Selectable(locale.GetString("Menu.RemoveFromLibrary")))
+                                    // works around https://github.com/aquagoose/Glimpse/issues/99
+                                    // todo 2.0: really the "remove from library" button in playlists should have special
+                                    //  treatment, where there is an option to remove the track from the playlist/all
+                                    //  playlists as well, and that the option is disabled on tracks that are not in the
+                                    //  library (requires breaking changes to the API)
+                                    if (_currentView != AlbumView.Playlists && ImGui.Selectable(locale.GetString("Menu.RemoveFromLibrary")))
                                         AddPopup(new RemoveTrackPopup(path, false));
                                     if (Glimpse.Config.General.EnableFileDeletion && ImGui.Selectable(locale.GetString("Menu.DeleteFile")))
                                         AddPopup(new RemoveTrackPopup(path,true));
+                                    
+                                    ImGui.Separator();
+                                    
+                                    if (ImGui.Selectable(locale.GetString("Menu.Properties")))
+                                        AddPopup(new TrackPropertiesPopup(path));
 
                                     ImGui.EndPopup();
                                 }
@@ -1329,15 +1441,19 @@ public class GlimpsePlayer : Window
                         _hasUpdatedQueue = true;
                         Glimpse.Logger.Log("Updating play queue.");
                         
-                        List<string> queuedTracks = player.QueuedTracks;
+                        List<AudioPlayer.QueuedTrack> queuedTracks = player.QueuedTracks;
                         List<int> playOrder = player.PlayOrder;
 
                         _queuedTracks.Clear();
                         _queuedTracks.EnsureCapacity(playOrder.Count);
                         foreach (int i in playOrder)
                         {
-                            string trackPath = queuedTracks[i];
-                            if (!Glimpse.Library.TryGetTrack(trackPath, out Track? track))
+                            Track track;
+                            
+                            string trackPath = queuedTracks[i].Path;
+                            if (queuedTracks[i].Info is not null)
+                                track = new Track(trackPath, queuedTracks[i].Info);
+                            else if (!Glimpse.Library.TryGetTrack(trackPath, out track!))
                             {
                                 Glimpse.Player.TryGetTrackInfoForFile(trackPath, out TrackInfo? info);
                                 track = new Track(trackPath, info);
@@ -1411,9 +1527,9 @@ public class GlimpsePlayer : Window
                                     {
                                         ImGui.TextUnformatted(title);
                                         ImGui.PushFont(ImFontPtr.Null, 14);
-                                        ImGui.PushStyleColor(ImGuiCol.Text, new Vector4(0.75f, 0.75f, 0.75f, 1.0f));
+                                        ImGui.PushStyleColor(ImGuiCol.Text, *ImGui.GetStyleColorVec4(ImGuiCol.TextDisabled));
                                         ImGui.TextUnformatted(
-                                            $"{artist} • {album} • {track?.Length.GetValueOrDefault():mm\\:ss}");
+                                            $"{artist} • {album} • {Utils.FormatTimespan(track.Length.GetValueOrDefault())}");
                                         ImGui.PopStyleColor();
                                         ImGui.PopFont();
 
@@ -1455,6 +1571,11 @@ public class GlimpsePlayer : Window
             _shouldDeleteArt = true;
         else
             _newAlbumArt = art.Data;
+
+        // give a slight warmup period before scrolling the text.
+        _titleScroll = TextScrollState.DefaultUnscrolled;
+        _artistScroll = TextScrollState.DefaultUnscrolled;
+        _albumScroll = TextScrollState.DefaultUnscrolled;
     }
     
     private void PlayerOnStateChanged(TrackState state)
@@ -1517,7 +1638,7 @@ public class GlimpsePlayer : Window
     private async Task CheckForNewerVersion()
     {
         Logger logger = Glimpse.Logger;
-        logger.Log("Checking for update...");
+        logger.Log(LogSeverity.Debug, "Checking for update...");
         
         try
         {
@@ -1540,7 +1661,7 @@ public class GlimpsePlayer : Window
 
             if (newVersion <= thisVersion)
             {
-                logger.Log("Glimpse is up to date.");
+                logger.Log(LogSeverity.Info, "Glimpse is up to date.");
                 return;
             }
 
@@ -1550,11 +1671,11 @@ public class GlimpsePlayer : Window
 
             _newVersion = newVersion;
             _newVersionURL = newVersionUrl;
-            logger.Log($"Version {_newVersion} is available!");
+            logger.Log(LogSeverity.Info, $"Version {_newVersion} is available!");
         }
         catch (Exception e)
         {
-            logger.Log($"Error occurred while checking for update: {e}");
+            logger.Log(LogSeverity.Error, $"Error occurred while checking for update: {e}");
         }
     }
 
@@ -1604,17 +1725,50 @@ public class GlimpsePlayer : Window
         _repeatButton.Dispose();
         _repeatOneButton.Dispose();
 
+        if (!Glimpse.ConfigManager.TryGetConfig(StateConfig.ConfigName, out StateConfig state))
+            state = new StateConfig();
+
+        if (Glimpse.Config.Audio.SaveStateOnExit)
+        {
+            AudioPlayer player = Glimpse.Player;
+
+            PlayerState playerState = new PlayerState();
+            playerState.Shuffle = player.Shuffle;
+            playerState.Repeat = player.Repeat;
+
+            if (player.TrackState == TrackState.Stopped)
+            {
+                playerState.PlayQueue = [];
+                playerState.PlayOrder = [];
+            }
+            else
+            {
+                playerState.TrackSeconds = player.ElapsedTime.TotalSeconds;
+                playerState.PlayQueue = player.QueuedTracks.Select(track => track.Path).ToArray();
+                playerState.PlayOrder = player.PlayOrder.ToArray();
+                playerState.CurrentTrackIndex = player.CurrentTrackIndex;
+            }
+
+            // always overwrite the player state.
+            state.Player = playerState;
+        }
+        else
+            state.Player = null;
+        
         if (Glimpse.Config.Appearance.SaveWindowStateOnExit)
         {
-            StateConfig state = new()
+            // reuse the window state if possible.
+            // this is to allow someone to set the window to how they would like, then disable the window state setting
+            // thus causing the window to retain whatever proportions the user would like
+            state.Window = new WindowState()
             {
                 Position = Position,
                 Size = Size,
-                Maximized = Maximized
+                Maximized = Maximized,
             };
-
-            Glimpse.ConfigManager.WriteConfig(StateConfig.ConfigName, state);
         }
+
+        Glimpse.ConfigManager.WriteConfig(StateConfig.ConfigName, state);
 
         base.Dispose();
     }
@@ -1628,6 +1782,8 @@ public class GlimpsePlayer : Window
 
     private void FavoriteButton(AudioPlayer player, Locale locale, Vector2 iconSize, Vector4 iconsColor)
     {
+        ImGui.BeginDisabled(player.QueuedTracks.Count > 0 && player.QueuedTracks[player.CurrentTrackIndex].Offset != null);
+        
         bool isInFavorites = false;
         if (player.TrackState != TrackState.Stopped)
         {
@@ -1656,13 +1812,15 @@ public class GlimpsePlayer : Window
 
         ImGui.SetItemTooltipUnformatted(
             locale.GetString(isInFavorites ? "Menu.RemoveFromFavorites" : "Menu.AddToFavorites"));
+        
+        ImGui.EndDisabled();
     }
 
     private Playlist GetOrCreateFavoritesPlaylist()
     {
         if (_favoritesPlaylist == null && !Glimpse.Library.TryGetPlaylist(IMusicLibrary.FavoritesPlaylistName, out _favoritesPlaylist))
         {
-            Glimpse.Logger.Log("Favorites playlist is missing, a new one is being created.");
+            Glimpse.Logger.Log(LogSeverity.Warning, "Favorites playlist is missing, a new one is being created.");
             _favoritesPlaylist = new Playlist(IMusicLibrary.FavoritesPlaylistName, []);
             Glimpse.Library.UpdatePlaylist(_favoritesPlaylist);
         }
@@ -1684,6 +1842,10 @@ public class GlimpsePlayer : Window
         // refresh the view if necessary
         if (_currentView == AlbumView.Playlists)
             ChangeView(AlbumView.Albums);
+
+        // force glimpse to reload the playlists, otherwise the playlist may not show in the list
+        // https://github.com/aquagoose/Glimpse/issues/95
+        _playlists = null;
     }
 
     private void RenamePlaylist(string from, string to)
@@ -1701,9 +1863,16 @@ public class GlimpsePlayer : Window
             Glimpse.Library.TryDeletePlaylist(from);
     }
 
-    private bool TryGetTracks(string name, [NotNullWhen(true)] out HashSet<string>? tracks)
+    private bool TryGetTracks(string? name, [NotNullWhen(true)] out HashSet<string>? tracks)
     {
         tracks = null;
+        if (name == null)
+        {
+            // todo make this more efficient
+            tracks = Glimpse.Library.GetTracks().Select(track => track.Path).ToHashSet();
+            return true;
+        }
+
         switch (_currentView)
         {
             case AlbumView.Albums:
@@ -1736,6 +1905,7 @@ public class GlimpsePlayer : Window
     private void ChangeAlbum(string? albumName)
     {
         _currentAlbum = albumName;
+        _numDiscChanges = 0;
         if (albumName == null)
             _currentTracks = Glimpse.Library.GetTracks();
         else
@@ -1746,6 +1916,19 @@ public class GlimpsePlayer : Window
                 {
                     if (!Glimpse.Library.TryGetTracksForAlbum(albumName, out _currentTracks))
                         goto default;
+                    
+                    // calculate the number of disc changes.
+                    // only do this in the album view. for everything else, we don't want to note the disc.
+                    uint? currentDisc = null;
+                    foreach (Track track in _currentTracks.Collection)
+                    {
+                        if (track.DiscNumber == currentDisc)
+                            continue;
+
+                        currentDisc = track.DiscNumber;
+                        _numDiscChanges++;
+                    }
+                    
                     break;
                 }
 
@@ -1774,7 +1957,6 @@ public class GlimpsePlayer : Window
                     _currentTracks = Glimpse.Library.GetTracks();
                     break;
             }
-            
         }
     }
 
@@ -1836,7 +2018,7 @@ public class GlimpsePlayer : Window
         }
         catch (Exception e)
         {
-            Glimpse.Logger.Log("Couldn't load theme. Using default.");
+            Glimpse.Logger.Log(LogSeverity.Warning, $"Couldn't load theme \"{themeName}\". Using default.");
             stream = Asset.GetAssetStream($"Themes.{Theme.DefaultTheme}.json");
         }
 
@@ -1860,6 +2042,49 @@ public class GlimpsePlayer : Window
         _defaultAlbumArt = Renderer.CreateImage(_themeConfig.Logo ?? "asset://Icons.Glimpse.png");
 
         stream.Dispose();
+    }
+
+    private void SetupOffset(string text, ref TextScrollState scroll, float maxWidth, float dt)
+    {
+        if (!IsFocused)
+        {
+            scroll = new TextScrollState();
+            return;
+        }
+        
+        Vector2 textSize = ImGui.CalcTextSize(text);
+        if (textSize.X <= maxWidth)
+        {
+            scroll = new TextScrollState();
+            return;
+        }
+
+        if (scroll.Timer > 0)
+            scroll.Timer -= dt;
+        else
+        {
+            float scrollSpeed = 20 * Scale;
+            
+            if (scroll.Reverse)
+                scroll.Offset -= scrollSpeed * dt;
+            else
+                scroll.Offset += scrollSpeed * dt;
+        }
+        
+        if (textSize.X - scroll.Offset < maxWidth)
+        {
+            scroll.Offset = textSize.X - maxWidth;
+            scroll.Reverse = true;
+            scroll.Timer = TextScrollState.WaitTimer;
+        }
+        else if (scroll.Offset < 0)
+        {
+            scroll.Offset = 0;
+            scroll.Reverse = false;
+            scroll.Timer = TextScrollState.ScrollTimer;
+        }
+
+        ImGui.SetCursorPosX(ImGui.GetCursorPosX() - scroll.Offset);
     }
 
     private enum AlbumView
@@ -1900,5 +2125,31 @@ public class GlimpsePlayer : Window
             Tooltip = tooltip;
             OnClick = onClick;
         }
+    }
+
+    private struct TextScrollState
+    {
+        /// <summary>
+        /// The amount of time (seconds) that should pass before scrolling begins.
+        /// </summary>
+        public const float ScrollTimer = 5;
+
+        /// <summary>
+        /// The amount of time in seconds that should pass before scrolling returns to the start.
+        /// </summary>
+        public const float WaitTimer = 2;
+        
+        public float Offset;
+        public float Timer;
+        public bool Reverse;
+
+        public TextScrollState(float offset, float timer, bool reverse)
+        {
+            Offset = offset;
+            Timer = timer;
+            Reverse = reverse;
+        }
+
+        public static TextScrollState DefaultUnscrolled => new TextScrollState(0, ScrollTimer, false);
     }
 }

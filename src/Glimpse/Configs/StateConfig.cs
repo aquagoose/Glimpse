@@ -9,9 +9,7 @@ public struct StateConfig() : IConfig
 {
     public const string ConfigName = "LastState";
 
-    public Point Position;
+    public WindowState? Window;
 
-    public Size Size;
-
-    public bool Maximized;
+    public PlayerState? Player;
 }

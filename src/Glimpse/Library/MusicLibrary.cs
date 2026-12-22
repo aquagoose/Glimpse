@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using System.Diagnostics.CodeAnalysis;
+using System.Globalization;
 using System.Text.Json;
 using Glimpse.API;
 using Glimpse.API.Library;
@@ -19,6 +20,7 @@ public class MusicLibrary : IMusicLibrary
     private readonly AudioPlayer _player;
     private readonly string _databasePath;
     private readonly string _playlistsBasePath;
+    private readonly StringComparer _comparer;
     
     private Task? _indexTask;
     private string? _currentlyIndexedPath;
@@ -56,6 +58,9 @@ public class MusicLibrary : IMusicLibrary
         _player = player;
         _databasePath = Path.Combine(IConfigManager.BaseDir, $"{DatabaseName}.json");
         _playlistsBasePath = Path.Combine(IConfigManager.BaseDir, "Playlists");
+
+        _comparer = StringComparer.Create(CultureInfo.CurrentCulture,
+            CompareOptions.NumericOrdering | CompareOptions.IgnoreCase);
 
         _libraryPaths = [];
         _excludedDirectories = [];
@@ -106,7 +111,12 @@ public class MusicLibrary : IMusicLibrary
     public SizedCollection<Track> GetTracks()
     {
         var tracks = _tracks.Values;
-        IEnumerable<Track> trackEnumerable = tracks.OrderBy(track => track.Album).ThenBy(track => track.TrackNumber);
+        IEnumerable<Track> trackEnumerable = tracks
+            .OrderBy(track => track.Album, _comparer)
+            .ThenBy(track => track.DiscNumber)
+            .ThenBy(track => track.TrackNumber)
+            .ThenBy(track => track.Title, _comparer)
+            .ThenBy(track => track.Artist, _comparer);
 
         return new SizedCollection<Track>(trackEnumerable, (uint) tracks.Count);
     }
@@ -114,7 +124,7 @@ public class MusicLibrary : IMusicLibrary
     public SizedCollection<Album> GetAlbums()
     {
         var albums = _albums.Values;
-        IEnumerable<Album> albumEnumerable = albums.OrderBy(album => album.Name);
+        IEnumerable<Album> albumEnumerable = albums.OrderBy(album => album.Name, _comparer);
 
         return new SizedCollection<Album>(albumEnumerable, (uint) albums.Count);
     }
@@ -122,7 +132,7 @@ public class MusicLibrary : IMusicLibrary
     public SizedCollection<Artist> GetArtists()
     {
         var artists = _artists.Values;
-        IEnumerable<Artist> artistEnumerable = artists.OrderBy(artist => artist.Name);
+        IEnumerable<Artist> artistEnumerable = artists.OrderBy(artist => artist.Name, _comparer);
 
         return new SizedCollection<Artist>(artistEnumerable, (uint) artists.Count);
     }
@@ -130,7 +140,7 @@ public class MusicLibrary : IMusicLibrary
     public SizedCollection<Genre> GetGenres()
     {
         var genres = _genres.Values;
-        IEnumerable<Genre> genreEnumerable = genres.OrderBy(genre => genre.Name);
+        IEnumerable<Genre> genreEnumerable = genres.OrderBy(genre => genre.Name, _comparer);
 
         return new SizedCollection<Genre>(genreEnumerable, (uint) genres.Count);
     }
@@ -169,7 +179,7 @@ public class MusicLibrary : IMusicLibrary
         {
             if (!Directory.Exists(libraryPath))
             {
-                _glimpse.Logger.Log($"ERROR: Library path \"{libraryPath}\" does not exist! Skipping...");
+                _glimpse.Logger.Log(LogSeverity.Warning, $"Library path \"{libraryPath}\" does not exist! Skipping...");
                 continue;
             }
 
@@ -221,6 +231,7 @@ public class MusicLibrary : IMusicLibrary
     {
         _libraryPaths.Clear();
         _excludedDirectories.Clear();
+        SaveLibrary(false);
     }
 
     public void Index()
@@ -248,7 +259,13 @@ public class MusicLibrary : IMusicLibrary
             return false;
         }
 
-        tracks = GetTracksFromPathList(album.Tracks);
+        SizedCollection<Track> unorderedTracks = GetTracksFromPathList(album.Tracks);
+        IEnumerable<Track> orderedTracks = unorderedTracks.Collection
+            .OrderBy(track => track.DiscNumber)
+            .ThenBy(track => track.TrackNumber)
+            .ThenBy(track => track.Title, _comparer)
+            .ThenBy(track => track.Artist, _comparer);
+        tracks = new SizedCollection<Track>(orderedTracks, unorderedTracks.Count);
         return true;
     }
 
@@ -260,7 +277,13 @@ public class MusicLibrary : IMusicLibrary
             return false;
         }
 
-        tracks = GetTracksFromPathList(artist.Tracks);
+        SizedCollection<Track> unorderedTracks = GetTracksFromPathList(artist.Tracks);
+        IEnumerable<Track> orderedTracks = unorderedTracks.Collection
+            .OrderBy(track => track.Album, _comparer)
+            .ThenBy(track => track.DiscNumber)
+            .ThenBy(track => track.TrackNumber)
+            .ThenBy(track => track.Title, _comparer);
+        tracks = new SizedCollection<Track>(orderedTracks, unorderedTracks.Count);
         return true;
     }
     
@@ -272,7 +295,13 @@ public class MusicLibrary : IMusicLibrary
             return false;
         }
 
-        tracks = GetTracksFromPathList(genre.Tracks);
+        SizedCollection<Track> unorderedTracks = GetTracksFromPathList(genre.Tracks);
+        IEnumerable<Track> orderedTracks = unorderedTracks.Collection
+            .OrderBy(track => track.Album, _comparer)
+            .ThenBy(track => track.DiscNumber)
+            .ThenBy(track => track.TrackNumber)
+            .ThenBy(track => track.Title, _comparer);
+        tracks = new SizedCollection<Track>(orderedTracks, unorderedTracks.Count);
         return true;
     }
 
@@ -290,7 +319,7 @@ public class MusicLibrary : IMusicLibrary
         // and they should still be displayed correctly. this does require fetching the track information
         // each time though...
         // todo cache the results of the unknown tracks for faster lookups?
-        tracks = GetTracksFromPathList(playlist.Tracks, false, false);
+        tracks = GetTracksFromPathList(playlist.Tracks, false);
         return true;
     }
 
@@ -324,6 +353,9 @@ public class MusicLibrary : IMusicLibrary
             string trimmedFile = file.Trim();
             // ignore gaps in the file
             if (string.IsNullOrWhiteSpace(trimmedFile))
+                continue;
+            
+            if (trimmedFile.StartsWith('#'))
                 continue;
 
             trackPaths.Add(trimmedFile);
@@ -384,15 +416,17 @@ public class MusicLibrary : IMusicLibrary
 
     public bool TryDeleteTrack(string path)
     {
-        if (!_tracks.TryRemove(path, out Track track))
+        if (!_tracks.TryRemove(path, out Track? track))
             return false;
 
-        if (_albums.TryGetValue(track.Album, out Album album))
-            album.Tracks.Remove(track.Path);
-        if (_artists.TryGetValue(track.Artist, out Artist artist))
-            artist.Tracks.Remove(track.Path);
-        if (_genres.TryGetValue(track.Path, out Genre genre))
-            genre.Tracks.Remove(track.Path);
+        // remove from album/artist/genre and delete the album/artist/genre if it no longer contains any tracks
+        // todo blegh this is horrible, move this to a function
+        if (track.Album is string albumName && _albums.TryGetValue(albumName, out Album? album) && album.Tracks.Remove(track.Path) && album.Tracks.Count == 0)
+            _albums.Remove(albumName, out _);
+        if (track.Artist is string artistName && _artists.TryGetValue(artistName, out Artist? artist) && artist.Tracks.Remove(track.Path) && artist.Tracks.Count == 0)
+            _artists.Remove(artistName, out _);
+        if (track.Genre is string genreName && _genres.TryGetValue(genreName, out Genre? genre) && genre.Tracks.Remove(track.Path) && genre.Tracks.Count == 0)
+            _genres.Remove(genreName, out _);
         
         SaveLibrary(true);
         return true;
@@ -412,7 +446,7 @@ public class MusicLibrary : IMusicLibrary
         return Path.Combine(_playlistsBasePath, $"{playlistName}{PlaylistFileExtension}");
     }
 
-    private SizedCollection<Track> GetTracksFromPathList(IReadOnlyCollection<string> paths, bool order = true, bool ignoreUnknownTracks = true)
+    private SizedCollection<Track> GetTracksFromPathList(IReadOnlyCollection<string> paths, bool ignoreUnknownTracks = true)
     {
         List<Track> trackList = [];
         foreach (string path in paths)
@@ -428,13 +462,8 @@ public class MusicLibrary : IMusicLibrary
             
             trackList.Add(track);
         }
-
-        IEnumerable<Track> trackEnumerable;
-        if (order)
-            trackEnumerable = trackList.OrderBy(track => track.TrackNumber).ThenBy(track => track.Title);
-        else
-            trackEnumerable = trackList;
-        return new SizedCollection<Track>(trackEnumerable, (uint) trackList.Count);
+        
+        return new SizedCollection<Track>(trackList, (uint) trackList.Count);
     }
 
     private void SaveLibrary(bool emitChanged)
@@ -459,7 +488,7 @@ public class MusicLibrary : IMusicLibrary
         
         foreach (string libraryPath in _libraryPaths)
         {
-            _glimpse.Logger.Log($"Indexing library path: {libraryPath}");
+            _glimpse.Logger.Log(LogSeverity.Debug, $"Indexing library path: {libraryPath}");
 
             // TODO: Could probably be made more efficient using recursive-esque pattern?
             foreach (string directory in GetLibraryPaths())
@@ -470,7 +499,7 @@ public class MusicLibrary : IMusicLibrary
                     _currentlyIndexedPath = path;
                     if (!_player.TryGetTrackInfoForFile(path, out TrackInfo? info))
                     {
-                        _glimpse.Logger.Log("    ... failed.");
+                        _glimpse.Logger.Log(LogSeverity.Warning, $"    Failed to index \"{path}\"");
                         continue;
                     }
 
@@ -534,7 +563,7 @@ public class MusicLibrary : IMusicLibrary
 
         _currentlyIndexedPath = null;
         SaveLibrary(false);
-        _glimpse.Logger.Log("Indexing complete!");
+        _glimpse.Logger.Log(LogSeverity.Info, "Indexing complete!");
     }
 
     public delegate void OnUpdate();

@@ -5,7 +5,9 @@ using System.IO.Compression;
 using System.IO.Pipes;
 using System.Net.Sockets;
 using System.Reflection;
+using System.Runtime.InteropServices;
 using System.Runtime.Loader;
+using System.Text;
 using System.Text.Json.Nodes;
 using Glimpse.API;
 using Glimpse.API.Library;
@@ -71,11 +73,10 @@ public class Glimpse : IGlimpse, IDisposable
         _windowIds.Add(id, window);
     }
 
-    public unsafe void Run(Window window, string[] args)
+    public unsafe void Run(Logger logger, Window window, string[] args)
     {
+        Logger = logger;
         _playFiles = [];
-        
-        Logger = new Logger();
         
         _pipeServer = new NamedPipeServerStream(PipeServerName, PipeDirection.In);
         _pipeServer.BeginWaitForConnection(OnPipeServerConnection, this);
@@ -100,7 +101,7 @@ public class Glimpse : IGlimpse, IDisposable
             }
             catch (Exception e)
             {
-                Logger.Log($"Could not parse version number! Using fallback. {e}.");
+                Logger.Log(LogSeverity.Error, $"Could not parse version number! Using fallback. {e}.");
 
                 Version? assVersion = ass.GetName().Version;
                 // ass does not have a version
@@ -112,7 +113,7 @@ public class Glimpse : IGlimpse, IDisposable
 #endif
         }
             
-        Logger.Log($"Glimpse {Version}");
+        Logger.Log(LogSeverity.Info, $"Glimpse {Version}");
         SDL.SetAppMetadataProperty(SDL.Prop.AppMetadataNameString, "Glimpse");
         SDL.SetAppMetadataProperty(SDL.Prop.AppMetadataVersionString, Version.ToString());
         SDL.SetAppMetadataProperty(SDL.Prop.AppMetadataIdentifierString, "com.aquagoose.glimpse");
@@ -125,12 +126,12 @@ public class Glimpse : IGlimpse, IDisposable
         ConfigManager = new ConfigManager(Logger);
         
         Platform = Platform.AutoDetect();
-        Logger.Log($"Detected platform {Platform.GetType()}");
+        Logger.Log(LogSeverity.Info, $"Detected platform {Platform.GetType()}");
         
-        Logger.Log("Loading player configuration.");
+        Logger.Log(LogSeverity.Debug, "Loading player configuration.");
         if (!ConfigManager.TryGetConfig(GlimpseConfig.ConfigName, out Config))
         {
-            Logger.Log("   ... Failed: Searching for alpha config.");
+            Logger.Log(LogSeverity.Debug, "   ... Failed: Searching for alpha config.");
             
             Config = new GlimpseConfig();
             // Seamlessly transition an alpha configuration (< 0.1.0) over to the new config system. 
@@ -142,7 +143,7 @@ public class Glimpse : IGlimpse, IDisposable
                 File.Delete(configPath); // Delete old config as its no longer needed, and will prevent confusion if the user tries to edit the file.
             }
             else
-                Logger.Log("   ... Failed: Creating new config.");
+                Logger.Log(LogSeverity.Debug, "   ... Failed: Creating new config.");
             
             ConfigManager.WriteConfig(GlimpseConfig.ConfigName, Config);
         }
@@ -150,7 +151,29 @@ public class Glimpse : IGlimpse, IDisposable
         SDL.SetHint(SDL.Hint.MouseFocusClickthrough, "1");
         SDL.SetHint(SDL.Hint.VideoAllowScreensaver, "1");
         //SDL.SetHint(SDL.Hints.VideoWaylandScaleToDisplay, "1");
-        
+
+        // https://jackjamison.net/blog/sdl-native-wayland/
+        // tries to use wayland if possible, because glimpse's X11 support is... bad
+        // and some things (like the mini player) are broken because yes
+        // could i fix it? probably. do i want to spend time getting X11 perfect? ehh. not really
+        // i think *most* systems that can run glimpse will also have wayland as an option.
+        if (OperatingSystem.IsLinux())
+        {
+            Logger.Log("Checking if Wayland is available...");
+            int numVideoDrivers = SDL.GetNumVideoDrivers();
+            for (int i = 0; i < numVideoDrivers; i++)
+            {
+                if (SDL.GetVideoDriver(i).Equals("wayland", StringComparison.InvariantCultureIgnoreCase))
+                {
+                    // use normal hint priority so that if the SDL_VIDEO_DRIVER environment variable is set,
+                    // it will continue to override this value.
+                    Logger.Log("    ... found");
+                    SDL.SetHintWithPriority(SDL.Hint.VideoDriver, "wayland", SDL.HintPriority.HintNormal);
+                    break;
+                }
+            }
+        }
+
         if (!SDL.Init(SDL.InitFlags.Video | SDL.InitFlags.Events))
             throw new Exception("Failed to initialize SDL.");
 
@@ -171,7 +194,7 @@ public class Glimpse : IGlimpse, IDisposable
         }
         else
         {
-            Logger.Log($"Requested locale '{requestedLocale}' is not available. Loading default locale '{defaultLocale}'.");
+            Logger.Log(LogSeverity.Error, $"Requested locale '{requestedLocale}' is not available. Loading default locale '{defaultLocale}'.");
             Locale = Locale.LoadLocale(defaultLocale);
             Config.General.Language = defaultLocale;
         }
@@ -208,13 +231,13 @@ public class Glimpse : IGlimpse, IDisposable
         
         if (Directory.Exists(pluginsLocationInstallDir))
         {
-            Logger.Log($"Searching for plugins in {pluginsLocationInstallDir}");
+            Logger.Log(LogSeverity.Debug, $"Searching for plugins in {pluginsLocationInstallDir}");
             LoadPluginsFromDir(pluginsLocationInstallDir);
         }
 
         if (Directory.Exists(pluginsLocationAppData))
         {
-            Logger.Log($"Searching for plugins in {pluginsLocationAppData}");
+            Logger.Log(LogSeverity.Debug, $"Searching for plugins in {pluginsLocationAppData}");
             LoadPluginsFromDir(pluginsLocationAppData);
         }
 #endif
@@ -260,7 +283,7 @@ public class Glimpse : IGlimpse, IDisposable
                 // in case the user provides a file with invalid track paths,
                 // keep advancing until a valid track is found.
                 int trackIndex = 0;
-                while (!Player.Play(trackIndex++)) ;
+                while (trackIndex < Player.QueuedTracks.Count && !Player.Play(trackIndex++)) ;
                 _playFiles.Clear();
             }
 
@@ -290,7 +313,7 @@ public class Glimpse : IGlimpse, IDisposable
         int threadId = Environment.CurrentManagedThreadId;
         if (threadId != _mainThreadID)
             //throw new Exception($"Event {(SDL.EventType) @event.Type} was sent on a separate thread.");
-            Logger.Log($"Event {(SDL.EventType) @event->Type} was sent on a separate thread!!! Thread ID: {threadId}, Main Thread ID: {_mainThreadID}");
+            Logger.Log(LogSeverity.Warning, $"Event {(SDL.EventType) @event->Type} was sent on a separate thread!!! Thread ID: {threadId}, Main Thread ID: {_mainThreadID}");
         
         switch ((SDL.EventType) @event->Type)
         {
@@ -526,6 +549,7 @@ public class Glimpse : IGlimpse, IDisposable
     
     public void Dispose()
     {
+        Logger.Log(LogSeverity.Debug, "Closing Glimpse.");
         ConfigManager.WriteConfig(GlimpseConfig.ConfigName, Config);
         
 #if !PUBLISH_AOT
@@ -533,7 +557,7 @@ public class Glimpse : IGlimpse, IDisposable
         foreach ((string name, Plugin plugin) in Plugins)
         {
             if (!plugin.Instance.IsInitialized)
-                return;
+                continue;
             
             Logger.Log($"Disposing plugin {name}");
             plugin.Instance.Dispose();
@@ -571,11 +595,15 @@ public class Glimpse : IGlimpse, IDisposable
 
             case SDL.EventType.Quit:
             {
-                if (Player.QueuedTracks.Count > 0)
+                if (Player.QueuedTracks.Count > 0 && !Config.Audio.SaveStateOnExit)
                 {
-                    MainWindow.AddPopup(new MessageBoxPopup(MessageBoxPopup.Buttons.YesNo,
-                        Locale.GetString("Popup.ExitConfirmation.Name"),
-                        Locale.GetString("Popup.ExitConfirmation.Text"), () => _alive = false));
+                    SDL.RaiseWindow(MainWindow.Handle);
+                    if (!MainWindow.IsPopupOpen<MessageBoxPopup>())
+                    {
+                        MainWindow.AddPopup(new MessageBoxPopup(MessageBoxPopup.Buttons.YesNo,
+                            Locale.GetString("Popup.ExitConfirmation.Name"),
+                            Locale.GetString("Popup.ExitConfirmation.Text"), () => _alive = false));
+                    }
                 }
                 else
                     _alive = false;
@@ -629,7 +657,14 @@ public class Glimpse : IGlimpse, IDisposable
 
                 unsafe
                 {
-                    foreach (char c in new string((sbyte*) winEvent.Text.Text))
+                    // SDL returns the text formatted as UTF-8, so load using UTF-8 encoding
+                    // the string constructor does not use UTF-8 by default on Windows:
+                    // https://github.com/aquagoose/Glimpse/issues/94
+                    // we must do it this way, as the only overload in the string constructor that accepts an encoding
+                    // requires the string length, so we do it this way since memorymarshal uses SIMD.
+                    // todo is there a better way to do this?
+                    string utf8string = Encoding.UTF8.GetString(MemoryMarshal.CreateReadOnlySpanFromNullTerminated((byte*) winEvent.Text.Text));
+                    foreach (char c in utf8string)
                         ImGui.GetIO().AddInputCharacter(c);
                 }
 
@@ -638,25 +673,83 @@ public class Glimpse : IGlimpse, IDisposable
 
             case SDL.EventType.KeyDown:
             {
-                // play/pause on space. if text input is active then obviously that should not pause the player
-                if (winEvent.Key.Key == SDL.Keycode.Space && !SDL.TextInputActive(MainWindow.Handle))
+                // if text input is active then ignore all key inputs to glimpse itself
+                if (!SDL.TextInputActive(MainWindow.Handle))
                 {
-                    switch (Player.TrackState)
+                    switch (winEvent.Key.Key)
                     {
-                        case TrackState.Stopped:
-                            // ignore if stopped
+                        case SDL.Keycode.Space:
+                        {
+                            switch (Player.TrackState)
+                            {
+                                case TrackState.Stopped:
+                                    // ignore if stopped
+                                    break;
+                                case TrackState.Paused:
+                                    Player.Play();
+                                    break;
+                                case TrackState.Playing:
+                                    Player.Pause();
+                                    break;
+                                default:
+                                    throw new ArgumentOutOfRangeException();
+                            }
+
                             break;
-                        case TrackState.Paused:
-                            Player.Play();
+                        }
+
+                        case SDL.Keycode.Right:
+                            Player.Seek(Player.ElapsedTime.TotalSeconds + 5);
                             break;
-                        case TrackState.Playing:
-                            Player.Pause();
+                        case SDL.Keycode.Left:
+                            Player.Seek(Player.ElapsedTime.TotalSeconds - 5);
                             break;
-                        default:
-                            throw new ArgumentOutOfRangeException();
+
+                        case SDL.Keycode.Up:
+                            Player.Volume = float.Clamp(Player.Volume + 0.05f, 0.0f, 1.0f);
+                            break;
+                        case SDL.Keycode.Down:
+                            Player.Volume = float.Clamp(Player.Volume - 0.05f, 0.0f, 1.0f);
+                            break;
+
+                        case >= SDL.Keycode._0 and <= SDL.Keycode._9:
+                        {
+                            double divider = ((int) winEvent.Key.Key - (int) SDL.Keycode._0) / 10.0;
+                            Player.Seek(Player.TrackLength.TotalSeconds * divider);
+                            break;
+                        }
+
+                        case SDL.Keycode.S:
+                        {
+                            ShuffleMode shuffle = Player.Shuffle;
+                            shuffle++;
+                            if (shuffle > ShuffleMode.Default)
+                                shuffle = 0;
+
+                            Player.Shuffle = shuffle;
+                            break;
+                        }
+
+                        case SDL.Keycode.R:
+                        {
+                            RepeatMode repeat = Player.Repeat;
+                            repeat++;
+                            if (repeat > RepeatMode.RepeatOne)
+                                repeat = 0;
+
+                            Player.Repeat = repeat;
+                            break;
+                        }
+
+                        case SDL.Keycode.Period:
+                            Player.Next();
+                            break;
+                        case SDL.Keycode.Comma:
+                            Player.Previous();
+                            break;
                     }
                 }
-                
+
                 // we allow the above events to repeat
                 if (winEvent.Key.Repeat)
                     break;
@@ -677,6 +770,12 @@ public class Glimpse : IGlimpse, IDisposable
                 unsafe { fileName = new string(winEvent.Drop.Data); } // lol
                 ProcessFile(fileName, ref _playFiles);
 
+                break;
+            }
+
+            case SDL.EventType.SystemThemeChanged:
+            {
+                ((GlimpsePlayer) MainWindow).RefreshLayout();
                 break;
             }
         }
@@ -740,6 +839,9 @@ public class Glimpse : IGlimpse, IDisposable
                     string trimmedPath = path.Trim();
                     if (string.IsNullOrWhiteSpace(trimmedPath))
                         continue;
+                    
+                    if (trimmedPath.StartsWith('#'))
+                        continue;
 
                     playFiles.Add(path);
                 }
@@ -750,11 +852,11 @@ public class Glimpse : IGlimpse, IDisposable
             default:
             {
                 // if the dropped file is a supported audio file, play it
-                if (Player.TryGetTrackInfoForFile(file, out _)) // todo expose FileIsSupported method !!!
+                if (Player.TryGetTrackInfoForFile(file, out _) || Path.GetExtension(file) == ".cue") // todo expose FileIsSupported method !!!
                     playFiles = [file];
                 else
                 {
-                    Logger.Log($"Attempted to do something with dropped file '{file}', but it was not a supported file.");
+                    Logger.Log(LogSeverity.Error, $"Attempted to do something with dropped file '{file}', but it was not a supported file.");
                     MainWindow.AddPopup(new MessageBoxPopup(MessageBoxPopup.Buttons.Ok,
                         Locale.GetString("Popup.UnsupportedFile.Name"),
                         Locale.GetString("Popup.UnsupportedFile.Text", extension)));
@@ -807,16 +909,15 @@ public class Glimpse : IGlimpse, IDisposable
                 plugin.Initialize(this);
         }
         // plugin load errors shouldn't crash glimpse, especially for an incompatible api version.
-        // todo the messagebox system breaks when there's multiple messageboxes displayed at once. oops
         catch (ReflectionTypeLoadException e)
         {
-            Logger.Log($"Failed to load plugin \"{id}\":\n{e}");
+            Logger.Log(LogSeverity.Error, $"Failed to load plugin \"{id}\":\n{e}");
             ((GlimpsePlayer) MainWindow).AddPopup(new MessageBoxPopup(MessageBoxPopup.Buttons.Ok,
                 Locale.GetString("Popup.PluginError.Name"), Locale.GetString("Popup.PluginError.IncompatibleAPI", id)));
         }
         catch (Exception e)
         {
-            Logger.Log($"Failed to load plugin \"{id}\":\n{e}");
+            Logger.Log(LogSeverity.Error, $"Failed to load plugin \"{id}\":\n{e}");
             ((GlimpsePlayer) MainWindow).AddPopup(new MessageBoxPopup(MessageBoxPopup.Buttons.Ok,
                 Locale.GetString("Popup.PluginError.Name"),
                 Locale.GetString("Popup.PluginError.GeneralLoadFailure", id, e)));

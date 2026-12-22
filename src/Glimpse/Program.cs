@@ -46,39 +46,39 @@ public static class Program
 
         pipeClient.Dispose();
         
+#endif
+        Logger logger = new Logger();
+#if !DEBUG
+        
         AppDomain.CurrentDomain.UnhandledException += (sender, eventArgs) =>
         {
             string msg = eventArgs.ExceptionObject?.ToString() ??
                          "An error occurred, but there was no message attached.";
-            SDL.ShowSimpleMessageBox(SDL.MessageBoxFlags.Error, "Glimpse", msg, new SDL.Window());
+            
+            logger.Log(LogSeverity.Error, $"An unhandled exception occurred: {msg}");
+            
+            string logLocation = logger.CurrentLogFilePath!;
+            string message = $"Oops! Glimpse crashed.\nLog file at: {logLocation}\nSet GLIMPSE_TRACE=1 to enable verbose debugging.\n\nPlease send log file + the following error to the developers:\n{msg}";
+            
+            SDL.ShowSimpleMessageBox(SDL.MessageBoxFlags.Error, "Glimpse", message, new SDL.Window());
         };
 
         try
 #endif
         {
-            using Glimpse glimpse = new Glimpse();
-            glimpse.Run(new GlimpsePlayer(), args);
+            Glimpse glimpse = new Glimpse();
+            glimpse.Run(logger, new GlimpsePlayer(), args);
+            glimpse.Dispose();
         }
 #if !DEBUG
         catch (Exception e)
         {
-            // try and log the exception if possible.
-            // for whatever reason sometimes the logger tries to open itself multiple times, throws an exception, then
-            // overwrites the original exception.
-            // todo fix this, ideally by moving away from LastSession.log to a named Glimpse-yyyy-mm-dd-hh-mm-ss.log file
-            try
-            {
-                Logger logger = new Logger();
-                logger.Log(e.ToString());
-            }
-            catch (Exception) { }
-
-            const string title = "Glimpse";
+            logger.Log(LogSeverity.Error, e.ToString());
             
-            string logLocation = Path.Combine(IConfigManager.BaseDir, "LastSession.log");
-            string message = $"Oops! Glimpse crashed.\nLog file at: {logLocation}\n\nPlease send log file + the following error to the developers:\n{e}";
+            string logLocation = logger.CurrentLogFilePath!;
+            string message = $"Oops! Glimpse crashed.\nLog file at: {logLocation}\nSet GLIMPSE_TRACE=1 to enable verbose debugging.\n\nPlease send log file + the following error to the developers:\n{e}";
 
-            SDL.ShowSimpleMessageBox(SDL.MessageBoxFlags.Error, title, message, new SDL.Window());
+            SDL.ShowSimpleMessageBox(SDL.MessageBoxFlags.Error, "Glimpse", message, new SDL.Window());
         }
 #endif
     }

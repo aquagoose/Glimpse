@@ -20,6 +20,7 @@ bool pack = true;
 bool plugins = true;
 bool noPDB = false;
 bool aot = false;
+bool debug = false;
 
 int argPos = 0;
 while (ReadArg(args, ref argPos, out string? arg))
@@ -66,6 +67,9 @@ while (ReadArg(args, ref argPos, out string? arg))
             case "--aot":
                 plugins = false;
                 aot = true;
+                break;
+            case "--debug":
+                debug = true;
                 break;
 
             default:
@@ -127,12 +131,15 @@ if (Directory.Exists(publishDir))
 string glimpseSrcDir = Path.Combine(Environment.CurrentDirectory, "src", "Glimpse");
 //string glimpsecliSrcDir = Path.Combine(Environment.CurrentDirectory, "src", "glimpsecli");
 
+string framework = runtime.StartsWith("win") ? "net10.0-windows10.0.17763.0" : "net10.0";
+
 List<string> glimpsePublishArgs =
 [
     "publish",
     glimpseSrcDir,
-    "-c", "Release",
+    "-c", debug ? "Debug" : "Release",
     "-r", runtime,
+    "-f", framework,
     "-o", publishDir,
     $"-p:GlimpseVersion=\"{version}\"",
     "-p:GenerateDocumentationFile=false"
@@ -401,6 +408,10 @@ void PrintHelp()
                               
                           --aot
                               Compile using NativeAOT. This will disable plugin support.
+                              
+                          --debug
+                              Create a debug build.
+                              Useful for diagnosing issues in an environment without an IDE or debugger.
                       """);
 }
 

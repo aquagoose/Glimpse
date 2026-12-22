@@ -4,26 +4,32 @@ namespace Glimpse.Forms;
 
 public class MessageBoxPopup : Popup
 {
+    private static int _idCounter;
+    
+    public int ID;
     public Buttons ButtonType;
     public string Title;
     public string Message;
     public Action? OnYes;
     public Action? OnNo;
+    public bool AlwaysShowOnTop;
 
-    public MessageBoxPopup(Buttons buttonType, string title, string message, Action? onYes = null, Action? onNo = null)
+    public MessageBoxPopup(Buttons buttonType, string title, string message, Action? onYes = null, Action? onNo = null, bool alwaysShowOnTop = false)
     {
+        ID = _idCounter++;
         ButtonType = buttonType;
         Title = title;
         Message = message;
         OnYes = onYes;
         OnNo = onNo;
+        AlwaysShowOnTop = alwaysShowOnTop;
     }
 
     protected override void Update(float dt)
     {
         Locale locale = Glimpse.Locale;
 
-        if (ImGui.OpenPopupModal(Title))
+        if (ImGui.OpenPopupModal($"{Title}##MB{ID}", showOnTopOfOtherModals: AlwaysShowOnTop))
         {
             ImGui.TextUnformatted(Message);
 
