@@ -986,6 +986,28 @@ public class GlimpsePlayer : Window
                     //clipper.Begin((int) _albums.Count);
 
                     ImGui.PushStyleColor(ImGuiCol.Button, new Vector4(0, 0, 0, 0));
+                    ImGui.PushStyleColor(ImGuiCol.ButtonHovered, *ImGui.GetStyleColorVec4(ImGuiCol.HeaderHovered));
+                    ImGui.PushStyleColor(ImGuiCol.ButtonActive, *ImGui.GetStyleColorVec4(ImGuiCol.HeaderActive));
+
+                    ImGui.PushStyleVar(ImGuiStyleVar.ItemSpacing, Vector2.Zero);
+                    
+                    const uint albumDefaultSize = 90;
+                    Vector2 contentSize = ImGui.GetContentRegionAvail();
+                    ImGuiStylePtr style = ImGui.GetStyle();
+
+                    uint albumArtsThatFitInWidth = 0;
+                    /*for (int i = 1; i < _albumList.Count; i++)
+                    {
+                        if (i * (albumDefaultSize + style.CellPadding.X * 2) > contentSize.X)
+                            break;
+
+                        albumArtsThatFitInWidth++;
+                    }*/
+
+                    albumArtsThatFitInWidth = uint.Max((albumDefaultSize + style.CellPadding.X * 2), 1);
+
+                    //uint albumArtSize = (uint) ((contentSize.X - style.WindowPadding.X - style.FramePadding.X * albumArtsThatFitInWidth) / albumArtsThatFitInWidth);
+                    uint albumArtSize = albumDefaultSize;
                     
                     int albumIndex = 0;
                     foreach (AlbumIcon icon in _albumList)
@@ -997,7 +1019,7 @@ public class GlimpsePlayer : Window
                             isSelected = true;
                         }
 
-                        if (ImGui.ImageButton($"Album{icon.Name}", icon.Image ?? _defaultAlbumArt, ScaleVec(90)))
+                        if (ImGui.ImageButton($"Album{icon.Name}", icon.Image ?? _defaultAlbumArt, ScaleVec(albumArtSize)))
                             ChangeAlbum(icon.Name);
                         
                         ImGui.SetItemTooltipUnformatted(icon.Name);
@@ -1005,11 +1027,12 @@ public class GlimpsePlayer : Window
                         if (isSelected)
                             ImGui.PopStyleColor();
                             
-                        if (++albumIndex % 3 != 0)
+                        if (++albumIndex % albumArtsThatFitInWidth != 0)
                             ImGui.SameLine();
                     }
                     
-                    ImGui.PopStyleColor();
+                    ImGui.PopStyleColor(3);
+                    ImGui.PopStyleVar();
                     
                     /*while (clipper.Step())
                     {
