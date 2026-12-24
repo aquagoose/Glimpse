@@ -991,23 +991,15 @@ public class GlimpsePlayer : Window
 
                     ImGui.PushStyleVar(ImGuiStyleVar.ItemSpacing, Vector2.Zero);
                     
-                    const uint albumDefaultSize = 90;
+                    uint albumIconMinimumSize = (uint) (70 * Scale);
                     Vector2 contentSize = ImGui.GetContentRegionAvail();
                     ImGuiStylePtr style = ImGui.GetStyle();
 
-                    uint albumArtsThatFitInWidth = 0;
-                    /*for (int i = 1; i < _albumList.Count; i++)
-                    {
-                        if (i * (albumDefaultSize + style.CellPadding.X * 2) > contentSize.X)
-                            break;
-
-                        albumArtsThatFitInWidth++;
-                    }*/
-
-                    albumArtsThatFitInWidth = uint.Max((albumDefaultSize + style.CellPadding.X * 2), 1);
-
-                    //uint albumArtSize = (uint) ((contentSize.X - style.WindowPadding.X - style.FramePadding.X * albumArtsThatFitInWidth) / albumArtsThatFitInWidth);
-                    uint albumArtSize = albumDefaultSize;
+                    // calculate the number of album covers that fit within the width of the window
+                    // this is always calculated at the minimum allowed album icon size.
+                    uint albumArtsThatFitInWidth = uint.Max((uint) (contentSize.X / (albumIconMinimumSize + style.CellPadding.X * 2)), 1);
+                    // scale the icons to always exactly fit the window width, until the width allows for another album icon to fit.
+                    uint albumArtSize = (uint) ((contentSize.X - style.WindowPadding.X - (style.FramePadding.X * 2) * albumArtsThatFitInWidth) / albumArtsThatFitInWidth);
                     
                     int albumIndex = 0;
                     foreach (AlbumIcon icon in _albumList)
