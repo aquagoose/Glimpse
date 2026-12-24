@@ -27,6 +27,8 @@ public class GlimpsePlayer : Window
     private ImGuiStyle _defaultStyle;
     private Theme.ThemeConfig _themeConfig;
 
+    private List<AlbumIcon> _albumList;
+
     private List<CustomButton> _customButtons;
     private List<ContextMenuItem> _customTrackContextMenuItems;
     private List<ContextMenuItem> _customAlbumContextMenuItems;
@@ -94,6 +96,8 @@ public class GlimpsePlayer : Window
     
     public GlimpsePlayer()
     {
+        _albumList = [];
+        
         _customButtons = [];
         _customTrackContextMenuItems = [];
         _customAlbumContextMenuItems = [];
@@ -228,6 +232,20 @@ public class GlimpsePlayer : Window
         //ImGui.ShowStyleEditor();
         
         Locale locale = Glimpse.Locale;
+
+        if (_albumList.Count == 0)
+        {
+            SizedCollection<Album> albums = Glimpse.Library.GetAlbums();
+            foreach (Album album in albums.Collection)
+            {
+                AlbumIcon icon = new() { Name = album.Name };
+
+                if (Glimpse.Player.TryGetTrackInfoForFile(album.Tracks.First(), out TrackInfo? info) && info?.AlbumArt?.Data != null)
+                    icon.Image = Renderer.CreateImage(info.AlbumArt.Data);
+                
+                _albumList.Add(icon);
+            }
+        }
         
         if (_newAlbumArt != null)
         {
@@ -964,10 +982,20 @@ public class GlimpsePlayer : Window
                         }
                     }
 
-                    ImGuiListClipperPtr clipper = ImGui.ImGuiListClipper();
-                    clipper.Begin((int) _albums.Count);
+                    //ImGuiListClipperPtr clipper = ImGui.ImGuiListClipper();
+                    //clipper.Begin((int) _albums.Count);
+
+                    int albumIndex = 0;
+                    foreach (AlbumIcon icon in _albumList)
+                    {
+                        ImGui.Image(icon.Image ?? _defaultAlbumArt, ScaleVec(90));
+                        albumIndex++;
+                        
+                        if (albumIndex % 3 != 0)
+                            ImGui.SameLine();
+                    }
                     
-                    while (clipper.Step())
+                    /*while (clipper.Step())
                     {
                         IEnumerable<string> albumsRange =
                             _albums.Collection.Take(new Range(clipper.DisplayStart, clipper.DisplayEnd));
@@ -1039,12 +1067,12 @@ public class GlimpsePlayer : Window
                                 /*if (ImGui.Selectable(locale.GetString("Menu.RemoveFromLibrary")))
                                     AddPopup(new RemoveTrackPopup(albumName, true, false));
                                 if (Glimpse.Config.General.EnableFileDeletion && ImGui.Selectable(locale.GetString("Menu.DeleteAlbum")))
-                                    AddPopup(new RemoveTrackPopup(albumName, true, true));*/
+                                    AddPopup(new RemoveTrackPopup(albumName, true, true));
                             
                                 ImGui.EndPopup();
                             }
                         }
-                    }
+                    }*/
                     
                     ImGui.EndChild();
                 }
@@ -2151,5 +2179,17 @@ public class GlimpsePlayer : Window
         }
 
         public static TextScrollState DefaultUnscrolled => new TextScrollState(0, ScrollTimer, false);
+    }
+
+    private struct AlbumIcon
+    {
+        public string Name;
+        public Image? Image;
+
+        public AlbumIcon(string name, Image? image)
+        {
+            Name = name;
+            Image = image;
+        }
     }
 }
