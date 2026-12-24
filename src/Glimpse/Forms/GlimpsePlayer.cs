@@ -985,15 +985,29 @@ public class GlimpsePlayer : Window
                     //ImGuiListClipperPtr clipper = ImGui.ImGuiListClipper();
                     //clipper.Begin((int) _albums.Count);
 
+                    ImGui.PushStyleColor(ImGuiCol.Button, new Vector4(0, 0, 0, 0));
+                    
                     int albumIndex = 0;
                     foreach (AlbumIcon icon in _albumList)
                     {
-                        ImGui.Image(icon.Image ?? _defaultAlbumArt, ScaleVec(90));
-                        albumIndex++;
+                        bool isSelected = false;
+                        if (icon.Name == _currentAlbum)
+                        {
+                            ImGui.PushStyleColor(ImGuiCol.Button, *ImGui.GetStyleColorVec4(ImGuiCol.Header));
+                            isSelected = true;
+                        }
+
+                        if (ImGui.ImageButton($"Album{icon.Name}", icon.Image ?? _defaultAlbumArt, ScaleVec(90)))
+                            ChangeAlbum(icon.Name);
                         
-                        if (albumIndex % 3 != 0)
+                        if (isSelected)
+                            ImGui.PopStyleColor();
+                            
+                        if (++albumIndex % 3 != 0)
                             ImGui.SameLine();
                     }
+                    
+                    ImGui.PopStyleColor();
                     
                     /*while (clipper.Step())
                     {
