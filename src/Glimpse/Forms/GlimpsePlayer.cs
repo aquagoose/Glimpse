@@ -1000,6 +1000,8 @@ public class GlimpsePlayer : Window
                         if (ImGui.ImageButton($"Album{icon.Name}", icon.Image ?? _defaultAlbumArt, ScaleVec(90)))
                             ChangeAlbum(icon.Name);
                         
+                        ImGui.SetItemTooltipUnformatted(icon.Name);
+                        
                         if (isSelected)
                             ImGui.PopStyleColor();
                             
