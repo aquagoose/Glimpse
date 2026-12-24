@@ -127,6 +127,30 @@ public interface IMusicLibrary
 
     public bool TryDeleteTrack(string path);
 
+    /// <summary>
+    /// Tries to delete an album (and optionally the tracks within that album) from the library. 
+    /// </summary>
+    /// <param name="name">The album to delete.</param>
+    /// <param name="deleteTracks">Also delete the album's tracks from the library?</param>
+    /// <returns><see langword="true"/> if successful, otherwise <see langword="false"/>.</returns>
+    public bool TryDeleteAlbum(string name, bool deleteTracks);
+
+    /// <summary>
+    /// Tries to delete an artist (and optionally the tracks by that artist) from the library. 
+    /// </summary>
+    /// <param name="name">The artist to delete.</param>
+    /// <param name="deleteTracks">Also delete the artist's tracks from the library?</param>
+    /// <returns><see langword="true"/> if successful, otherwise <see langword="false"/>.</returns>
+    public bool TryDeleteArtist(string name, bool deleteTracks);
+    
+    /// <summary>
+    /// Tries to delete a genre (and optionally the tracks in that genre) from the library. 
+    /// </summary>
+    /// <param name="name">The genre to delete.</param>
+    /// <param name="deleteTracks">Also delete the genre's tracks from the library?</param>
+    /// <returns><see langword="true"/> if successful, otherwise <see langword="false"/>.</returns>
+    public bool TryDeleteGenre(string name, bool deleteTracks);
+
     public bool TryDeletePlaylist(string name);
 
     public delegate void OnChanged();
