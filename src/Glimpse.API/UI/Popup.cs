@@ -4,7 +4,7 @@ namespace Glimpse.API.UI;
 
 public abstract class Popup
 {
-    private bool _isOpen;
+    public bool IsOpen;
 
     public string? Title { get; protected set; } = null;
 
@@ -13,4 +13,9 @@ public abstract class Popup
     public virtual void OnOpen(IGlimpse glimpse) { }
 
     public virtual void OnGUI(IImmediateGUI ui) { }
+
+    public virtual void Close()
+    {
+        IsOpen = false;
+    }
 }

@@ -18,6 +18,7 @@ public class CustomPopup : Popup
     public override void Open()
     {
         _gui = new SettingsPopup.ImmediateGUI(Glimpse);
+        _popup.IsOpen = true;
         _popup.OnOpen(Glimpse);
     }
 
@@ -33,5 +34,14 @@ public class CustomPopup : Popup
             _popup.OnGUI(_gui);
             ImGui.EndPopup();
         }
+        
+        if (!_popup.IsOpen)
+            Close();
+    }
+
+    public override void Close()
+    {
+        _popup.IsOpen = false;
+        base.Close();
     }
 }

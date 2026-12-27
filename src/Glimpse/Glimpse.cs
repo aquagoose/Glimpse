@@ -1063,7 +1063,9 @@ public class Glimpse : IGlimpse, IDisposable
             
             string text = "yes its amazing its the best thing i've ever used";
             ui.Input(null, ref text, "Describe the Equalizer");
-            ui.Button("Close");
+            
+            if (ui.Button("Close"))
+                Close();
         }
     }
 }
