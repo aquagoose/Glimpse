@@ -424,7 +424,7 @@ public class SettingsPopup : Popup
         _glimpseLogo?.Dispose();
     }
 
-    private unsafe class ImmediateGUI : IImmediateGUI, ITableContext
+    public unsafe class ImmediateGUI : IImmediateGUI, ITableContext
     {
         private Glimpse _glimpse;
         private SDL.DialogFileCallback _callback;

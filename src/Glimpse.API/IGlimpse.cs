@@ -1,4 +1,5 @@
 ﻿using Glimpse.API.Library;
+using Glimpse.API.UI;
 
 namespace Glimpse.API;
 
@@ -23,4 +24,6 @@ public interface IGlimpse
     public void AddContextMenuItem(string id, ContextMenuType type, string text, string? tooltip, Action onClick);
 
     public void RemoveContextMenuItem(string id);
+
+    public void OpenPopup(Popup popup);
 }

@@ -11,6 +11,7 @@ using System.Text;
 using System.Text.Json.Nodes;
 using Glimpse.API;
 using Glimpse.API.Library;
+using Glimpse.API.UI;
 using Glimpse.Assets;
 using Glimpse.Audio;
 using Glimpse.Configs;
@@ -202,6 +203,7 @@ public class Glimpse : IGlimpse, IDisposable
         Library = new MusicLibrary(this, Player);
         
         AddWindow(window);
+        AddButton("OpenPopup", "asset://Icons.Shuffle.png", null, () => OpenPopup(new TestPopup()));
 
         // todo 2.0: minimize glimpse to tray
         /*Stream stream = Asset.GetAssetStream("Icons.Glimpse.png");
@@ -1018,5 +1020,18 @@ public class Glimpse : IGlimpse, IDisposable
     public void RemoveContextMenuItem(string id)
     {
         ((GlimpsePlayer) MainWindow).RemoveCustomContextMenuItem(id);
+    }
+
+    public void OpenPopup(APIPopup popup)
+    {
+        MainWindow.AddPopup(new CustomPopup(popup));
+    }
+
+    private class TestPopup : APIPopup
+    {
+        public override void OnGUI(IImmediateGUI ui)
+        {
+            ui.Text("Hello");
+        }
     }
 }
