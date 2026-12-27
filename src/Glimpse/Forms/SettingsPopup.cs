@@ -244,7 +244,7 @@ public class SettingsPopup : Popup
                                                         _currentConfig.Plugins.EnabledPlugins.Remove(_currentPlugin);
                                                 }
 
-                                                ImGui.PushFont(ImFontPtr.Null, 32 * Scale);
+                                                ImGui.PushFont(ImFontPtr.Null, 32);
                                                 ImGui.TextUnformatted(plugin.Name);
                                                 ImGui.PopFont();
                                                 ImGui.TextUnformatted(currentLocale.GetString("Popup.Settings.Tab.Plugins.ByAuthor", plugin.Author));
