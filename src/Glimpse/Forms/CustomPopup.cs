@@ -27,7 +27,7 @@ public class CustomPopup : Popup
         string title = _popup.Title ?? "My Popup";
         Vector2? size = null;
         if (_popup.Size is Size popupSize)
-            size = new Vector2(popupSize.Width, popupSize.Height);
+            size = new Vector2(popupSize.Width, popupSize.Height) * Scale;
         
         if (ImGui.OpenPopupModal(title, size))
         {
