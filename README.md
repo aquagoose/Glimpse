@@ -10,12 +10,13 @@ The free & extensible cross-platform music player.
 ## Features
 
 ### Audio Playback
-Glimpse supports 5 major audio formats:
+Glimpse supports 6 major audio formats:
 - MP3
 - FLAC
 - WAV
 - Ogg Vorbis
 - Opus
+- Tracker Modules (.mod, .it, .xm, .s3m, and many more)
 
 With plans to support more.
 
