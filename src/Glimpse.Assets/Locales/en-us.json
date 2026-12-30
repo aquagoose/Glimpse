@@ -1,0 +1,16 @@
+{
+  "ID": "en-gb",
+  "DisplayName": "English (US)",
+  "Strings": {
+    "Player.Playlists.Favorites": "Favorites",
+
+    "Menu.AddToFavorites": "Add to Favorites",
+    "Menu.RemoveFromFavorites": "Remove from Favorites",
+    "Menu.ClearFavorites": "Clear Favorites...",
+
+    "Popup.Settings.Tab.Appearance.Theme.ColorScheme": "Color Scheme",
+    
+    "Popup.ClearFavorites.Name": "Clear Favorites?",
+    "Popup.ClearPlaylist.Text": "Clear the favorites playlist?"
+  }
+}
