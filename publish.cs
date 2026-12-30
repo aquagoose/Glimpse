@@ -230,7 +230,7 @@ else if (runtime.StartsWith("linux"))
 else if (runtime.StartsWith("osx"))
 {
     DeleteFiles(".", "*.dll");
-    DeleteFiles(".", "*.");
+    DeleteFiles(".", "*.so");
     File.Delete("libSDL2-2.0.dylib");
 }
 
