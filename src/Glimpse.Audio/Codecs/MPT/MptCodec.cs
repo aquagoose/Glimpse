@@ -2,17 +2,10 @@
 using Glimpse.API.Codecs;
 using OpenMPT.NET;
 
-namespace Glimpse.OpenMPT;
+namespace Glimpse.Audio.Codecs.MPT;
 
 public class MptCodec : ICodec
 {
-    public MptConfig Config;
-
-    public MptCodec(MptConfig config)
-    {
-        Config = config;
-    }
-    
     public bool FileIsSupported(string path, string extension)
     {
         try
@@ -31,12 +24,12 @@ public class MptCodec : ICodec
 
     public TrackInfo GetTrackInfo(string path)
     {
-        using MptStream stream = new MptStream(path, Config);
+        using MptStream stream = new MptStream(path);
         return stream.TrackInfo;
     }
 
     public ICodecStream CreateStream(string path)
     {
-        return new MptStream(path, Config);
+        return new MptStream(path);
     }
 }
