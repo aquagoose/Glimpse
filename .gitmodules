@@ -1,5 +1,5 @@
 [submodule "Plugins/OpenMPT.NET"]
-	path = Plugins/OpenMPT.NET
+	path = OpenMPT.NET
 	url = https://github.com/aquagoose/OpenMPT.NET
 [submodule "empress"]
 	path = empress
