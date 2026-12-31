@@ -2,8 +2,12 @@
   "FallbackLocale": "en-gb",
   "Locales": {
     "en-gb": {
-      "DisplayName": "English",
+      "DisplayName": "English (UK)",
       "Path": "en-gb.json"
+    },
+    "en-us": {
+      "DisplayName": "English (US)",
+      "Path": "en-us.json"
     },
     "de-de": {
       "DisplayName": "Deutsch",

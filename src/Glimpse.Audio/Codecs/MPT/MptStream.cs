@@ -1,18 +1,15 @@
-﻿using System.Runtime.CompilerServices;
-using System.Runtime.InteropServices;
+﻿using System.Runtime.InteropServices;
 using Glimpse.API;
 using Glimpse.API.Codecs;
 using OpenMPT.NET;
 
-namespace Glimpse.OpenMPT;
+namespace Glimpse.Audio.Codecs.MPT;
 
 public class MptStream : ICodecStream
 {
     private const uint SampleRate = 44100;
     
     private readonly Module _module;
-
-    private int _position;
 
     public TrackInfo TrackInfo { get; }
 
@@ -21,12 +18,13 @@ public class MptStream : ICodecStream
 
     public ulong LengthInSamples => (ulong) (_module.DurationInSeconds * SampleRate);
 
-    public MptStream(string path, MptConfig config)
+    public MptStream(string path)
     {
         _module = Module.FromMemory(File.ReadAllBytes(path));
-        _module.Config.EmulateAmigaResampler = config.EmulateAmigaResampler;
-        _module.Config.EndBehavior = config.FadeOutAtEnd ? EndBehavior.FadeOut : EndBehavior.Stop;
-        _module.RenderParams.InterpolationFilter = config.ResamplerFilter;
+        // todo add these to the main glimpse audio config
+        //_module.Config.EmulateAmigaResampler = config.EmulateAmigaResampler;
+        //_module.Config.EndBehavior = config.FadeOutAtEnd ? EndBehavior.FadeOut : EndBehavior.Stop;
+        //_module.RenderParams.InterpolationFilter = config.ResamplerFilter;
 
         ModuleMetadata metadata = _module.Metadata;
         TrackInfo = new TrackInfo(null, metadata.Title ?? Path.GetFileNameWithoutExtension(path), metadata.Artist, null,

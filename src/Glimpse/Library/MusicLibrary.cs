@@ -432,6 +432,48 @@ public class MusicLibrary : IMusicLibrary
         return true;
     }
 
+    public bool TryDeleteAlbum(string name, bool deleteTracks)
+    {
+        if (!_albums.TryRemove(name, out Album? album))
+            return false;
+
+        if (deleteTracks)
+        {
+            foreach (string track in album.Tracks)
+                _ = TryDeleteTrack(track); // if it fails, just continue.
+        }
+        
+        return true;
+    }
+
+    public bool TryDeleteArtist(string name, bool deleteTracks)
+    {
+        if (!_artists.TryRemove(name, out Artist? artist))
+            return false;
+
+        if (deleteTracks)
+        {
+            foreach (string track in artist.Tracks)
+                _ = TryDeleteTrack(track); // if it fails, just continue.
+        }
+        
+        return true;
+    }
+    
+    public bool TryDeleteGenre(string name, bool deleteTracks)
+    {
+        if (!_genres.TryRemove(name, out Genre? genre))
+            return false;
+
+        if (deleteTracks)
+        {
+            foreach (string track in genre.Tracks)
+                _ = TryDeleteTrack(track); // if it fails, just continue.
+        }
+        
+        return true;
+    }
+
     public bool TryDeletePlaylist(string name)
     {
         string playlistPath = GetPlaylistPath(name);
@@ -485,6 +527,11 @@ public class MusicLibrary : IMusicLibrary
         // used to track which files no longer exist, by removing tracks from this list that DO still exist.
         // ToHashSet is not a particularly fast operation, but it's not called often, so eh.
         HashSet<string> trackPathsInCurrentLibrary = _tracks.Keys.ToHashSet();
+        // similar setup for albums. albums that have had a track associated with them get removed from the list.
+        // any albums still left over are likely empty and can be removed (usually because the track's album name was changed)
+        HashSet<string> albumsInCurrentLibrary = _albums.Keys.ToHashSet();
+        HashSet<string> artistsInCurrentLibrary = _artists.Keys.ToHashSet();
+        HashSet<string> genresInCurrentLibrary = _genres.Keys.ToHashSet();
         
         foreach (string libraryPath in _libraryPaths)
         {
@@ -512,6 +559,7 @@ public class MusicLibrary : IMusicLibrary
                     _tracks[path] = track;
 
                     string albumName = track.Album ?? string.Empty;
+                    albumsInCurrentLibrary.Remove(albumName);
                     if (!_albums.TryGetValue(albumName, out Album? album))
                     {
                         album = new Album(albumName, []);
@@ -522,6 +570,7 @@ public class MusicLibrary : IMusicLibrary
 
                     if (track.Artist != null)
                     {
+                        artistsInCurrentLibrary.Remove(track.Artist);
                         if (!_artists.TryGetValue(track.Artist, out Artist? artist))
                         {
                             artist = new Artist(track.Artist, []);
@@ -530,9 +579,10 @@ public class MusicLibrary : IMusicLibrary
 
                         artist.Tracks.Add(track.Path);
                     }
-
+                    
                     if (track.Genre != null)
                     {
+                        genresInCurrentLibrary.Remove(track.Genre);
                         if (!_genres.TryGetValue(track.Genre, out Genre? genre))
                         {
                             genre = new Genre(track.Genre, []);
@@ -559,6 +609,13 @@ public class MusicLibrary : IMusicLibrary
                 // try to delete the track. if it fails for some reason, oh well. carry on
                 _ = TryDeleteTrack(path);
             }
+
+            foreach (string album in albumsInCurrentLibrary)
+                _ = TryDeleteAlbum(album, false); // like above, just continue if it fails.
+            foreach (string artist in artistsInCurrentLibrary)
+                _ = TryDeleteArtist(artist, false);
+            foreach (string genre in genresInCurrentLibrary)
+                _ = TryDeleteGenre(genre, false);
         }
 
         _currentlyIndexedPath = null;

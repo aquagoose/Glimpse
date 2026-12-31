@@ -244,7 +244,7 @@ public class SettingsPopup : Popup
                                                         _currentConfig.Plugins.EnabledPlugins.Remove(_currentPlugin);
                                                 }
 
-                                                ImGui.PushFont(ImFontPtr.Null, 32 * Scale);
+                                                ImGui.PushFont(ImFontPtr.Null, 32);
                                                 ImGui.TextUnformatted(plugin.Name);
                                                 ImGui.PopFont();
                                                 ImGui.TextUnformatted(currentLocale.GetString("Popup.Settings.Tab.Plugins.ByAuthor", plugin.Author));
@@ -333,6 +333,7 @@ public class SettingsPopup : Popup
                                 ImGui.TextLink("TagLibSharp", "https://github.com/mono/taglib-sharp");
                                 ImGui.TextLink("ImageSharp", "https://sixlabors.com/products/imagesharp/");
                                 ImGui.TextLink("empress", "https://github.com/aquagoose/empress");
+                                ImGui.TextLink("OpenMPT.NET", "https://github.com/aquagoose/OpenMPT.NET");
                                 ImGui.TextLink("DiscordRichPresence", "https://github.com/Lachee/discord-rpc-csharp");
                                 ImGui.TextLink("MetaBrainz.MusicBrainz", "https://github.com/Zastai/MetaBrainz.MusicBrainz");
                                 ImGui.TextLink("MetaBrainz.MusicBrainz.CoverArt", "https://github.com/Zastai/MetaBrainz.MusicBrainz.CoverArt");
