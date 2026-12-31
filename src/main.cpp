@@ -1,7 +1,7 @@
-#include <iostream>
+import Glimpse;
 
 int main(int argc, char* argv[])
 {
-    std::cout << "Hello from Glimpse!" << std::endl;
+    gmp::Glimpse glimpse;
     return 0;
 }
