@@ -1,9 +1,9 @@
 [submodule "Plugins/OpenMPT.NET"]
-	path = OpenMPT.NET
+	path = lib/OpenMPT.NET
 	url = https://github.com/aquagoose/OpenMPT.NET
 [submodule "empress"]
-	path = empress
+	path = lib/empress
 	url = https://github.com/aquagoose/empress
 [submodule "MixrSharp"]
-	path = MixrSharp
+	path = lib/MixrSharp
 	url = https://github.com/aquagoose/MixrSharp

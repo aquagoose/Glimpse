@@ -8,8 +8,8 @@
     </PropertyGroup>
 
     <ItemGroup>
-      <ProjectReference Include="..\..\MixrSharp\MixrSharp\MixrSharp.csproj" />
-      <ProjectReference Include="..\..\OpenMPT.NET\OpenMPT.NET\OpenMPT.NET.csproj" />
+      <ProjectReference Include="..\..\lib\MixrSharp\MixrSharp\MixrSharp.csproj" />
+      <ProjectReference Include="..\..\lib\OpenMPT.NET\OpenMPT.NET\OpenMPT.NET.csproj" />
       <ProjectReference Include="..\Glimpse.API\Glimpse.API.csproj" />
     </ItemGroup>
 
