@@ -1,7 +1,7 @@
 <Solution>
   <Folder Name="/lib/">
-    <Project Path="OpenMPT.NET/OpenMPT.NET/OpenMPT.NET.csproj" />
-    <Project Path="MixrSharp/MixrSharp/MixrSharp.csproj" />
+    <Project Path="lib/OpenMPT.NET/OpenMPT.NET/OpenMPT.NET.csproj" />
+    <Project Path="lib/MixrSharp/MixrSharp/MixrSharp.csproj" />
   </Folder>
   <Folder Name="/Plugins/">
     <Project Path="Plugins/Glimpse.DiscordPresence/Glimpse.DiscordPresence.csproj" />
