@@ -6,6 +6,7 @@ module;
 #include <format>
 
 export module Glimpse;
+export import :Logger;
 
 export namespace gmp
 {
