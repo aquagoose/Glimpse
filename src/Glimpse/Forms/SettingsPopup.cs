@@ -295,7 +295,7 @@ public class SettingsPopup : Popup
                             ImGui.PushFont(null, 32);
                             ImGui.TextUnformatted(currentLocale.GetString("Popup.Settings.Tab.About.AppName", Glimpse.Version));
                             ImGui.PopFont();
-                            ImGui.TextUnformatted("2026 aquagoose");
+                            ImGui.TextUnformatted("2027 aquagoose");
 
                             ImGui.Spacing();
                             ImGui.TextUnformatted(currentLocale.GetString("Popup.Settings.Tab.About.Credits"));
