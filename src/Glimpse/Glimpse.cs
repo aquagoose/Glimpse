@@ -11,6 +11,7 @@ using System.Text;
 using System.Text.Json.Nodes;
 using Glimpse.API;
 using Glimpse.API.Library;
+using Glimpse.API.UI;
 using Glimpse.Assets;
 using Glimpse.Audio;
 using Glimpse.Configs;
@@ -202,6 +203,7 @@ public class Glimpse : IGlimpse, IDisposable
         Library = new MusicLibrary(this, Player);
         
         AddWindow(window);
+        AddButton("OpenPopup", "asset://Icons.Shuffle.png", null, () => OpenPopup(new TestPopup()));
 
         // todo 2.0: minimize glimpse to tray
         /*Stream stream = Asset.GetAssetStream("Icons.Glimpse.png");
@@ -1018,5 +1020,52 @@ public class Glimpse : IGlimpse, IDisposable
     public void RemoveContextMenuItem(string id)
     {
         ((GlimpsePlayer) MainWindow).RemoveCustomContextMenuItem(id);
+    }
+
+    public void OpenPopup(APIPopup popup)
+    {
+        MainWindow.AddPopup(new CustomPopup(popup));
+    }
+
+    private class TestPopup : APIPopup
+    {
+        public override void OnOpen(IGlimpse glimpse)
+        {
+            Title = "Equalizer";
+            Size = new Size(500, 400);
+        }
+
+        public override void OnGUI(IImmediateGUI ui)
+        {
+            ui.Text("Grafik Equalizuh", 40);
+            
+            float hz20 = 0.9f;
+            float hz100 = 0.7f;
+            float hz250 = 0.65f;
+            float hz500 = 0.5f;
+            float hz1000 = 0.4f;
+            float hz2000 = 0.4f;
+            float hz5000 = 0.5f;
+            float hz10000 = 0.6f;
+            float hz17000 = 0.8f;
+            
+            ui.Slider("20hz", ref hz20, 0.0f, 1.0f);
+            ui.Slider("100hz", ref hz100, 0.0f, 1.0f);
+            ui.Slider("250hz", ref hz250, 0.0f, 1.0f);
+            ui.Slider("500hz", ref hz500, 0.0f, 1.0f);
+            ui.Slider("1khz", ref hz1000, 0.0f, 1.0f);
+            ui.Slider("2khz", ref hz2000, 0.0f, 1.0f);
+            ui.Slider("5khz", ref hz5000, 0.0f, 1.0f);
+            ui.Slider("10khz", ref hz10000, 0.0f, 1.0f);
+            ui.Slider("17khz", ref hz17000, 0.0f, 1.0f);
+
+            ui.Separator();
+            
+            string text = "yes its amazing its the best thing i've ever used";
+            ui.Input(null, ref text, "Describe the Equalizer");
+            
+            if (ui.Button("Close"))
+                Close();
+        }
     }
 }
