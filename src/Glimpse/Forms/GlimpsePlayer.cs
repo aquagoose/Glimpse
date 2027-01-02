@@ -42,8 +42,8 @@ public class GlimpsePlayer : Window
     
     private string? _currentAlbum;
     private AlbumView _currentView;
-    private SizedCollection<Track> _currentTracks;
-    private SizedCollection<string> _albums;
+    private Track[] _currentTracks;
+    private string[] _albums;
     private uint _numDiscChanges;
 
     // set this value to false, to update the play queue tab.
@@ -190,7 +190,7 @@ public class GlimpsePlayer : Window
         // TODO: Call this function on track change (and perhaps in the main loop), not with a timer.
         _playCountTimer = new Timer(CheckIncrementPlayCount, null, 0, 1000);
         
-        if (_currentTracks.Count == 0)
+        if (_currentTracks.Length == 0)
             AddPopup(new WelcomePopup());
 
 #if !DISABLE_AUTOUPDATE
@@ -965,12 +965,12 @@ public class GlimpsePlayer : Window
                     }
 
                     ImGuiListClipperPtr clipper = ImGui.ImGuiListClipper();
-                    clipper.Begin((int) _albums.Count);
+                    clipper.Begin(_albums.Length);
                     
                     while (clipper.Step())
                     {
-                        IEnumerable<string> albumsRange =
-                            _albums.Collection.Take(new Range(clipper.DisplayStart, clipper.DisplayEnd));
+                        ReadOnlySpan<string> albumsRange = _albums.AsSpan(clipper.DisplayStart,
+                            clipper.DisplayEnd - clipper.DisplayStart);
 
                         foreach (string albumName in albumsRange)
                         {
@@ -1192,12 +1192,12 @@ public class GlimpsePlayer : Window
                         //int songEntryHeight = (int) (25 * Scale);
                         
                         ImGuiListClipperPtr clipper = ImGui.ImGuiListClipper();
-                        clipper.Begin((int) _currentTracks.Count/*, songEntryHeight*/);
+                        clipper.Begin(_currentTracks.Length/*, songEntryHeight*/);
                         while (clipper.Step())
                         {
                             int song = clipper.DisplayStart;
-                            IEnumerable<Track> visibleTracks =
-                                _currentTracks.Collection.Take(new Range(clipper.DisplayStart, clipper.DisplayEnd));
+                            ReadOnlySpan<Track> visibleTracks = _currentTracks.AsSpan(clipper.DisplayStart,
+                                clipper.DisplayEnd - clipper.DisplayStart);
                             foreach (Track track in visibleTracks)
                             {
                                 ImGui.TableNextRow(/*songEntryHeight*/);
@@ -1907,20 +1907,21 @@ public class GlimpsePlayer : Window
         _currentAlbum = albumName;
         _numDiscChanges = 0;
         if (albumName == null)
-            _currentTracks = Glimpse.Library.GetTracks();
+            _currentTracks = Glimpse.Library.GetTracks().ToArray();
         else
         {
             switch (_currentView)
             {
                 case AlbumView.Albums:
                 {
-                    if (!Glimpse.Library.TryGetTracksForAlbum(albumName, out _currentTracks))
+                    if (!Glimpse.Library.TryGetTracksForAlbum(albumName, out SizedCollection<Track> tracks))
                         goto default;
+                    _currentTracks = tracks.ToArray();
                     
                     // calculate the number of disc changes.
                     // only do this in the album view. for everything else, we don't want to note the disc.
                     uint? currentDisc = null;
-                    foreach (Track track in _currentTracks.Collection)
+                    foreach (Track track in _currentTracks)
                     {
                         if (track.DiscNumber == currentDisc)
                             continue;
@@ -1934,27 +1935,30 @@ public class GlimpsePlayer : Window
 
                 case AlbumView.Artists:
                 {
-                    if (!Glimpse.Library.TryGetTracksForArtist(albumName, out _currentTracks))
+                    if (!Glimpse.Library.TryGetTracksForArtist(albumName, out SizedCollection<Track> tracks))
                         goto default;
+                    _currentTracks = tracks.ToArray();
                     break;
                 }
 
                 case AlbumView.Genres:
                 {
-                    if (!Glimpse.Library.TryGetTracksForGenre(albumName, out _currentTracks))
+                    if (!Glimpse.Library.TryGetTracksForGenre(albumName, out SizedCollection<Track> tracks))
                         goto default;
+                    _currentTracks = tracks.ToArray();
                     break;
                 }
 
                 case AlbumView.Playlists:
                 {
-                    if (!Glimpse.Library.TryGetTracksForPlaylist(albumName, out _currentTracks))
+                    if (!Glimpse.Library.TryGetTracksForPlaylist(albumName, out SizedCollection<Track> tracks))
                         goto default;
+                    _currentTracks = tracks.ToArray();
                     break;
                 }
                 
                 default:
-                    _currentTracks = Glimpse.Library.GetTracks();
+                    _currentTracks = Glimpse.Library.GetTracks().ToArray();
                     break;
             }
         }
@@ -1969,27 +1973,27 @@ public class GlimpsePlayer : Window
             {
                 SizedCollection<Album> albums = Glimpse.Library.GetAlbums();
                 IEnumerable<string> albumNames = albums.Collection.Select(album => album.Name);
-                _albums = new SizedCollection<string>(albumNames, albums.Count);
+                _albums = albumNames.ToArray();
                 break;
             }
             case AlbumView.Artists:
             {
                 SizedCollection<Artist> artists = Glimpse.Library.GetArtists();
                 IEnumerable<string> artistNames = artists.Collection.Select(artist => artist.Name);
-                _albums = new SizedCollection<string>(artistNames, artists.Count);
+                _albums = artistNames.ToArray();
                 break;
             }
             case AlbumView.Genres:
             {
                 SizedCollection<Genre> genres = Glimpse.Library.GetGenres();
                 IEnumerable<string> genreNames = genres.Collection.Select(genre => genre.Name);
-                _albums = new SizedCollection<string>(genreNames, genres.Count);
+                _albums = genreNames.ToArray();
                 break;
             }
             case AlbumView.Playlists:
             {
                 _playlists = Glimpse.Library.GetPlaylists().ToDictionary(playlist => playlist.Name);
-                _albums = new SizedCollection<string>(_playlists.Keys, (uint) _playlists.Count);
+                _albums = _playlists.Keys.ToArray();
                 break;
             }
         }
